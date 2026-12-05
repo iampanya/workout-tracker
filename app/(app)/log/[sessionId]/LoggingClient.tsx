@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ExercisePicker, type ExerciseOption } from "@/components/ui/ExercisePicker";
+import { createExerciseOption } from "@/components/exercises/createExerciseOption";
 import { Toast } from "@/components/ui/Toast";
 import { defaultWeightStep, nextTarget, type WeightStep } from "@/lib/insights/progression";
 import { DEFAULT_REP_RANGE } from "@/lib/routines/rep-range";
@@ -462,6 +463,7 @@ export function LoggingClient({
               recentIds={recentExerciseIds}
               addedIds={exercises.map((e) => e.exerciseId)}
               onAdd={handleAddExercise}
+              onCreate={createExerciseOption}
               trigger={(open) =>
                 // Labelled while the workout is empty — it's the only next step.
                 exercises.length === 0 ? (

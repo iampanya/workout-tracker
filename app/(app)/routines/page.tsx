@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { CreateRoutineForm } from "./CreateRoutineForm";
 import { DeleteRoutineButton } from "./DeleteRoutineButton";
-import { RoutinePreviewText } from "./RoutinePreviewText";
+import { RoutinePreviewText } from "@/components/routines/RoutinePreviewText";
 import { StartRoutineButton } from "./StartRoutineButton";
 
 export default async function RoutinesPage() {

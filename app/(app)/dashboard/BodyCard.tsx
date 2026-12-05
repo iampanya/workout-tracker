@@ -6,8 +6,8 @@ import { METRIC_UNITS, scanDelta } from "@/lib/body/metrics";
 import type { ScanMetricKey } from "@/lib/body/schema";
 import type { BodyGoal, BodySummary } from "@/lib/body/service";
 import { formatRelativeDate } from "@/lib/format/dates";
-import { DeltaBadge } from "../body/DeltaBadge";
-import { GoalProgress } from "../body/GoalProgress";
+import { DeltaBadge } from "@/components/body/DeltaBadge";
+import { GoalProgress } from "@/components/body/GoalProgress";
 
 const CARD_METRICS: ScanMetricKey[] = ["weight_kg", "body_fat_pct", "skeletal_muscle_kg"];
 

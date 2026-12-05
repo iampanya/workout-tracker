@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { Play } from "@phosphor-icons/react/ssr";
 import { Button } from "@/components/ui/Button";
-import { useStartSession } from "../log/useStartSession";
+import { useStartSession } from "@/components/sessions/useStartSession";
 
 // Starts a workout from a routine right where it's listed (routines index / editor).
 export function StartRoutineButton({

@@ -19,7 +19,6 @@ import {
   Plus,
   X,
 } from "@phosphor-icons/react/ssr";
-import { createCustomExercise } from "@/lib/actions/exercises";
 import {
   buildPickerSections,
   flattenOptions,
@@ -42,12 +41,15 @@ export type { ExerciseOption };
 //
 // Adds are single-flight: `onAdd` callers insert at max(position) + 1, so two concurrent adds
 // could collide on unique(…, position). While one is pending, the other rows are disabled.
-// `exercises` must be sorted by muscle_group then name (as listExercises returns).
+// `exercises` must be sorted by muscle_group then name (as listExercises returns). Creating a
+// custom exercise goes through `onCreate` (callers pass createExerciseOption), so this primitive
+// never imports a server action itself.
 export function ExercisePicker({
   exercises,
   recentIds,
   addedIds,
   onAdd,
+  onCreate,
   triggerLabel,
   trigger,
 }: {
@@ -58,6 +60,8 @@ export function ExercisePicker({
   addedIds: string[];
   /** Adds the exercise; throw to surface an error in the sheet. */
   onAdd: (exercise: ExerciseOption) => Promise<void>;
+  /** Creates a custom exercise from the search text; throw to surface an error in the sheet. */
+  onCreate: (input: { name: string; muscleGroup: MuscleGroup }) => Promise<ExerciseOption>;
   triggerLabel?: string;
   /** Replaces the default full-width dashed button; call `open` to show the sheet. */
   trigger?: (open: () => void) => ReactNode;
@@ -197,8 +201,7 @@ export function ExercisePicker({
     setPendingKey("create");
     setError(null);
     try {
-      const exercise = await createCustomExercise({ name: trimmedQuery, muscleGroup: createGroup });
-      const option = { id: exercise.id, name: exercise.name, muscleGroup: exercise.muscle_group };
+      const option = await onCreate({ name: trimmedQuery, muscleGroup: createGroup });
       setCreated((prev) => [...prev, option]);
       setCreateMode(false);
       // Show the new exercise under its group (the query still matches its name).

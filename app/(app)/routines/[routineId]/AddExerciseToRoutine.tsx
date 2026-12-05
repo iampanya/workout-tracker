@@ -2,6 +2,7 @@
 
 import { addExerciseToRoutine } from "@/lib/actions/routines";
 import { ExercisePicker, type ExerciseOption } from "@/components/ui/ExercisePicker";
+import { createExerciseOption } from "@/components/exercises/createExerciseOption";
 
 export function AddExerciseToRoutine({
   routineId,
@@ -26,6 +27,7 @@ export function AddExerciseToRoutine({
       recentIds={recentExerciseIds}
       addedIds={addedExerciseIds}
       onAdd={handleAdd}
+      onCreate={createExerciseOption}
     />
   );
 }

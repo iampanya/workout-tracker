@@ -3,7 +3,7 @@ import { StatCard } from "@/components/ui/StatCard";
 import { METRIC_UNITS, scanDelta } from "@/lib/body/metrics";
 import type { ScanMetricKey } from "@/lib/body/schema";
 import type { BodyScan } from "@/lib/body/service";
-import { DeltaBadge } from "./DeltaBadge";
+import { DeltaBadge } from "@/components/body/DeltaBadge";
 
 const SNAPSHOT_METRICS: ScanMetricKey[] = ["weight_kg", "body_fat_pct", "skeletal_muscle_kg", "visceral_fat"];
 

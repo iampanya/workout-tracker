@@ -3,8 +3,8 @@
 import { useTranslations } from "next-intl";
 import { Play, Shuffle } from "@phosphor-icons/react/ssr";
 import { Button } from "@/components/ui/Button";
-import { RoutinePreviewText } from "../routines/RoutinePreviewText";
-import { useStartSession } from "./useStartSession";
+import { RoutinePreviewText } from "@/components/routines/RoutinePreviewText";
+import { useStartSession } from "@/components/sessions/useStartSession";
 
 export function StartSessionButtons({
   routines,
