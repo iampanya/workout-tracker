@@ -1,5 +1,19 @@
 # TODO
 
+## Next — Training insights follow-ups
+
+- Phase 2: AI coach that reads `getInsights` output (not raw sets) and proposes a program that saves as
+  a routine.
+- Include `exercise_settings` (custom weight steps) in the JSON backup.
+- Rep range on freeform sessions (today they always use the 8–12 default); RPE/RIR logging.
+- Explicit list of available weights per exercise (uneven dumbbell racks) instead of one step.
+
+## Next — Raw SQL that casts uuid columns to text
+
+Some `$queryRaw` queries still filter with `user_id::text = ${userId}` (`lib/body/service.ts`,
+`lib/dashboard/service.ts`, `lib/exercises/progress.ts`, `lib/exercises/service.ts`), which stops
+Postgres from using the index. Switch them to `user_id = ${userId}::uuid` like `getRecentSessionSets`.
+
 ## Next — Body scans follow-ups
 
 - Include `body_scans` / `body_goals` in the JSON backup (`exportUserData`, `ImportSummary`, and the
@@ -22,6 +36,26 @@
 `exercises_user_name_key`, so `migrate dev` generates drops for all of them. Model the FKs/index (relations
 or `prisma db pull`, keeping the expression index raw) until the diff is empty, then simplify the "Known
 drift" note in `CLAUDE.md` and `docs/DEPLOY.md`.
+
+## Done — Query performance pass (2026-11-11)
+
+The dashboard's weekly-volume chart reads `getInsights`' `consistency.weeks` (`getWeeklyVolume` was
+removed), and `getInsights` loads routine exercises in parallel with sessions. `getRecentSessionSets` and
+`getWeightSteps` compare uuids directly in raw SQL, and `0007_user_lookup_indexes` adds
+`sessions(user_id, session_date)` and `session_exercises(user_id, exercise_id)`.
+
+## Done — Per-exercise weight step (2026-11-07)
+
+The next target's weight jump is per exercise: the user's custom value (`exercise_settings`, edited from
+the log card's target chip or `/exercises/[id]`), else the step inferred from their session history,
+else the muscle-group default. Spec/plan in `docs/superpowers/{specs,plans}/2026-11-07-*`.
+
+## Done — Training insights, phase 1 (2026-11-02)
+
+Next-session target on the logging screen (double progression over a per-routine-exercise rep range,
+default 8–12) and `/insights` (weekly sets per muscle group, per-exercise trend, consistency, deload
+signal), reached from the dashboard card / account menu. Rep ranges round-trip through the JSON backup.
+Spec/plan in `docs/superpowers/{specs,plans}/2026-11-0{1,2}-training-insights*`.
 
 ## Done — "Add exercise" in the logging action bar (2026-11-01)
 
@@ -96,7 +130,8 @@ The dashboard "Overview" stats section (streak / sessions this week / volume thi
 along with a broader UX pass:
 
 - Overview stats: `lib/date.ts` week helpers, `lib/dashboard/streak.ts`, `getOverviewStats` — all with tests.
-- Dashboard also gained a **weekly volume** bar chart (`getWeeklyVolume` + `WeeklyVolumeChart`), an
+- Dashboard also gained a **weekly volume** bar chart (`WeeklyVolumeChart`; its `getWeeklyVolume` query
+  was later replaced by insights data, 2026-11-11), an
   all-time **Personal records** grid (`listTopPrs`), and a **Recent workouts** preview.
 - Reusable `ConfirmDialog` on all destructive deletes (routines, in-progress discard, history delete,
   mid-workout exercise removal).

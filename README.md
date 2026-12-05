@@ -1,6 +1,6 @@
 # Weight Training Tracker
 
-A weight-training log: routines, per-set weight/reps tracking, progressive-overload charts, all-time PRs, and body-composition tracking from arboleaf smart-scale scans (`/body`). Built with Next.js 16.3, **Postgres via [Prisma](https://www.prisma.io/)**, **[Auth.js](https://authjs.dev/) (NextAuth v5) with Google sign-in**, Tailwind CSS, and Recharts.
+A weight-training log: routines, per-set weight/reps tracking, progressive-overload charts, all-time PRs, rule-based training insights (a next-session weight × reps target per exercise, plus volume/plateau/deload analysis on `/insights`), and body-composition tracking from arboleaf smart-scale scans (`/body`). Built with Next.js 16.3, **Postgres via [Prisma](https://www.prisma.io/)**, **[Auth.js](https://authjs.dev/) (NextAuth v5) with Google sign-in**, Tailwind CSS, and Recharts.
 
 **Google sign-in.** Anyone can sign in with a Google account; a profile (username derived from the
 email, plus a personal referral code) is provisioned automatically on first login. Each user's data is
@@ -82,7 +82,12 @@ See **[`docs/DEPLOY.md`](docs/DEPLOY.md)** for the full production runbook (any 
 - The `import_backup` / `gen_referral_code` / `handle_new_user` functions are defined as raw SQL in the
   squashed `prisma/migrations/0001_init`, the schema baseline for both local and production. The
   `exercise_prs` view (per-exercise PR = heaviest working set + most reps at that weight) was redefined in
-  `0002_exercise_prs_reps`. Prisma is the client only; the view is read via `$queryRaw`.
+  `0002_exercise_prs_reps`. Prisma is the client only; the view is read via `$queryRaw`. Migrations from
+  `0003` on are hand-written SQL, because plain `prisma migrate dev` generates unwanted drops (see the
+  "Known drift" note in `CLAUDE.md`).
+- Training insights are pure rules in `lib/insights/` (thresholds are named constants at the top of each
+  module). Each routine exercise can have a rep range (default 8–12), and each exercise a weight step
+  (custom, inferred from history, or the muscle-group default) that sets how much the next target adds.
 - Pushing to `main` deploys: the Vercel production build applies pending migrations
   (`prisma migrate deploy`) before `next build`, so migrations must be backward-compatible.
 - Full implementation history and design rationale: `docs/superpowers/specs/…` and `docs/superpowers/plans/…`.
