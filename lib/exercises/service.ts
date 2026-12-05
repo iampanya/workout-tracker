@@ -26,6 +26,19 @@ export async function listExercises(
   });
 }
 
+// One exercise the user can see (a preset or their own custom one, archived included — history
+// pages still open), or null for another user's custom exercise or an unknown id.
+export async function getVisibleExercise(
+  db: PrismaClient,
+  userId: string,
+  exerciseId: string
+): Promise<{ name: string; muscle_group: string | null } | null> {
+  return db.exercises.findFirst({
+    where: { id: exerciseId, OR: [{ user_id: null }, { user_id: userId }] },
+    select: { name: true, muscle_group: true },
+  });
+}
+
 export async function createCustomExerciseForUser(
   db: PrismaClient,
   userId: string,

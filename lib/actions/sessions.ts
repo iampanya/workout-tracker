@@ -3,18 +3,15 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireUserId } from "@/lib/session";
-import { getWeightSteps } from "@/lib/exercises/settings";
+import { addExerciseToSessionWithContext } from "@/lib/sessions/logging";
 import {
   startSessionForUser,
-  addExerciseToSessionForUser,
   removeExerciseFromSessionForUser,
   logSetForUser,
   updateSetForUser,
   deleteSetForUser,
   finishSessionForUser,
   discardSessionForUser,
-  getPriorPr,
-  getRecentSessionSets,
   updateSessionNotesForUser,
 } from "@/lib/sessions/service";
 
@@ -29,20 +26,7 @@ export async function startSession(input: unknown) {
 
 export async function addExerciseToSession(sessionId: string, exerciseId: string) {
   const userId = await requireUserId();
-  const sessionExercise = await addExerciseToSessionForUser(prisma, userId, sessionId, exerciseId);
-  const [pr, recent, steps] = await Promise.all([
-    getPriorPr(prisma, userId, exerciseId),
-    getRecentSessionSets(prisma, userId, [exerciseId], sessionId),
-    getWeightSteps(prisma, userId, [exerciseId]),
-  ]);
-  const recentSessions = recent[exerciseId] ?? [];
-  return {
-    ...sessionExercise,
-    pr,
-    lastSession: recentSessions[0] ?? null,
-    recentSessions,
-    weightStep: steps[exerciseId] ?? null,
-  };
+  return addExerciseToSessionWithContext(prisma, userId, sessionId, exerciseId);
 }
 
 export async function removeExerciseFromSession(sessionExerciseId: string) {

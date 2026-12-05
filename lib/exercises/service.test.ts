@@ -8,6 +8,7 @@ import {
   archiveExerciseForUser,
   listExerciseStats,
   listRecentExerciseIds,
+  getVisibleExercise,
 } from "./service";
 import {
   startSessionForUser,
@@ -81,6 +82,40 @@ describe("exercises service", () => {
     // ...and it stays unarchived for B.
     const stillTheirs = await listExercises(prisma, otherUserId);
     expect(stillTheirs.find((e) => e.id === theirs.id)).toBeDefined();
+  });
+});
+
+describe("getVisibleExercise", () => {
+  it("returns presets and the user's own custom exercises, archived included", async () => {
+    const { userId } = await createTestUser();
+    const preset = await prisma.exercises.findFirstOrThrow({ where: { is_preset: true } });
+    const mine = await createCustomExerciseForUser(prisma, userId, {
+      name: `Visible Lift ${Date.now()}`,
+      muscleGroup: "Legs",
+    });
+    await archiveExerciseForUser(prisma, userId, mine.id);
+
+    expect(await getVisibleExercise(prisma, userId, preset.id)).toEqual({
+      name: preset.name,
+      muscle_group: preset.muscle_group,
+    });
+    expect(await getVisibleExercise(prisma, userId, mine.id)).toEqual({
+      name: mine.name,
+      muscle_group: "Legs",
+    });
+  });
+
+  // Isolation: another user's custom exercise must not resolve (the page 404s).
+  it("returns null for another user's custom exercise and for an unknown id", async () => {
+    const { userId } = await createTestUser();
+    const other = await createTestUser();
+    const theirs = await createCustomExerciseForUser(prisma, other.userId, {
+      name: `Hidden Lift ${Date.now()}`,
+      muscleGroup: "Back",
+    });
+
+    expect(await getVisibleExercise(prisma, userId, theirs.id)).toBeNull();
+    expect(await getVisibleExercise(prisma, userId, "00000000-0000-0000-0000-000000000000")).toBeNull();
   });
 });
 

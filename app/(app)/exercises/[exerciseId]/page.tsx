@@ -14,6 +14,7 @@ import { aggregateSessionSeries } from "@/lib/progress";
 import { estimateOneRepMax } from "@/lib/pr";
 import { formatRelativeDate } from "@/lib/format/dates";
 import { getWeightSteps } from "@/lib/exercises/settings";
+import { getVisibleExercise } from "@/lib/exercises/service";
 import { defaultWeightStep } from "@/lib/insights/progression";
 import { muscleLabel } from "@/components/ui/muscle";
 import { Card } from "@/components/ui/Card";
@@ -52,10 +53,7 @@ export default async function ExerciseProgressPage({
   // Independent reads, run in parallel. The exercise lookup is scoped to presets + the user's
   // own (replaces RLS), so another user's custom exercise resolves to null.
   const [exercise, history, pr, weightSteps] = await Promise.all([
-    prisma.exercises.findFirst({
-      where: { id: exerciseId, OR: [{ user_id: null }, { user_id: userId }] },
-      select: { name: true, muscle_group: true },
-    }),
+    getVisibleExercise(prisma, userId, exerciseId),
     getExerciseHistory(prisma, userId, exerciseId),
     getExercisePr(prisma, userId, exerciseId),
     getWeightSteps(prisma, userId, [exerciseId]),
