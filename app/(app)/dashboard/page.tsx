@@ -13,7 +13,8 @@ import {
 import { getLatestBodySummary, listBodyGoals } from "@/lib/body/service";
 import { getInsights } from "@/lib/insights/service";
 import { listCompletedSessions, sessionDisplayName } from "@/lib/sessions/history";
-import { formatRelativeDate, splitDuration } from "@/lib/sessions/summary";
+import { splitDuration } from "@/lib/sessions/summary";
+import { formatRelativeDate } from "@/lib/format/dates";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";

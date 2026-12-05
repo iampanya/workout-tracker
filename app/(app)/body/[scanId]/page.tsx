@@ -5,7 +5,7 @@ import { prisma } from "@/lib/db";
 import { getBodyScan } from "@/lib/body/service";
 import { METRIC_UNITS } from "@/lib/body/metrics";
 import { SCAN_METRIC_KEYS, SEGMENT_KEYS } from "@/lib/body/schema";
-import { formatSessionDate } from "@/lib/sessions/summary";
+import { formatSessionDate } from "@/lib/format/dates";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { ManualScanSheet } from "../ManualScanSheet";

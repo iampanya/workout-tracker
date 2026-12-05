@@ -4,7 +4,7 @@ import { getAuthUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { getTodayString } from "@/lib/date";
 import { getInsights } from "@/lib/insights/service";
-import { formatAxisDate } from "@/lib/sessions/summary";
+import { formatAxisDate } from "@/lib/format/dates";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ConsistencyCard } from "./ConsistencyCard";
 import { DeloadBanner } from "./DeloadBanner";

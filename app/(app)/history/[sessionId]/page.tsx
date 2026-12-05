@@ -17,15 +17,8 @@ import { prisma } from "@/lib/db";
 import { getSessionDetail, getPreviousRoutineSession, sessionDisplayName } from "@/lib/sessions/history";
 import { getSessionPrs } from "@/lib/sessions/service";
 import { formatPr } from "@/lib/pr";
-import {
-  computeSessionSummary,
-  topWorkingSet,
-  workingSetNumbers,
-  countSets,
-  formatSessionDate,
-  sessionDurationMinutes,
-  splitDuration,
-} from "@/lib/sessions/summary";
+import { computeSessionSummary, topWorkingSet, workingSetNumbers, countSets, sessionDurationMinutes, splitDuration } from "@/lib/sessions/summary";
+import { formatSessionDate } from "@/lib/format/dates";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";

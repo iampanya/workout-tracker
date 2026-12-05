@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/Card";
 import { METRIC_UNITS, scanDelta } from "@/lib/body/metrics";
 import type { ScanMetricKey } from "@/lib/body/schema";
 import type { BodyGoal, BodySummary } from "@/lib/body/service";
-import { formatRelativeDate } from "@/lib/sessions/summary";
+import { formatRelativeDate } from "@/lib/format/dates";
 import { DeltaBadge } from "../body/DeltaBadge";
 import { GoalProgress } from "../body/GoalProgress";
 

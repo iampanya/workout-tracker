@@ -11,7 +11,7 @@ import {
 } from "recharts";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import type { SessionSeriesPoint } from "@/lib/progress";
-import { formatAxisDate, formatShortDate } from "@/lib/sessions/summary";
+import { formatAxisDate, formatShortDate } from "@/lib/format/dates";
 import type { ProgressMetric } from "./ProgressChart";
 
 export default function ProgressChartInner({

@@ -13,7 +13,7 @@ import {
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { METRIC_UNITS } from "@/lib/body/metrics";
 import type { GoalMetric } from "@/lib/body/schema";
-import { formatAxisDate, formatShortDate } from "@/lib/sessions/summary";
+import { formatAxisDate, formatShortDate } from "@/lib/format/dates";
 import type { TrendPoint } from "./TrendChart";
 
 export default function TrendChartInner({

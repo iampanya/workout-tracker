@@ -11,7 +11,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { formatAxisDate } from "@/lib/sessions/summary";
+import { formatAxisDate } from "@/lib/format/dates";
 
 // 12400 -> "12.4k" so the axis stays narrow on phones.
 function compactKg(value: number): string {

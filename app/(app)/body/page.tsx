@@ -6,7 +6,7 @@ import { prisma } from "@/lib/db";
 import { addDays, getTodayString } from "@/lib/date";
 import { countWorkingSetsByMuscleGroup, listBodyGoals, listBodyScans } from "@/lib/body/service";
 import { suggestedGoalTargets } from "@/lib/body/metrics";
-import { formatRelativeDate } from "@/lib/sessions/summary";
+import { formatRelativeDate } from "@/lib/format/dates";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LatestSnapshot } from "./LatestSnapshot";

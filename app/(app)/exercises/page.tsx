@@ -3,7 +3,7 @@ import { getAuthUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { getTodayString } from "@/lib/date";
 import { listExercises, listExerciseStats } from "@/lib/exercises/service";
-import { formatRelativeDate } from "@/lib/sessions/summary";
+import { formatRelativeDate } from "@/lib/format/dates";
 import { ExerciseList } from "./ExerciseList";
 import { NewExerciseHeader } from "./NewExercise";
 

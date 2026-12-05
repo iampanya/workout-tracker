@@ -5,7 +5,7 @@ import { prisma } from "@/lib/db";
 import { listRoutines } from "@/lib/routines/service";
 import { getInProgressSessions } from "@/lib/dashboard/current";
 import { sessionDisplayName } from "@/lib/sessions/history";
-import { formatSessionDate } from "@/lib/sessions/summary";
+import { formatSessionDate } from "@/lib/format/dates";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { StartSessionButtons } from "./StartSessionButtons";

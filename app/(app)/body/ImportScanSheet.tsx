@@ -11,7 +11,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { importBodyScans } from "@/lib/actions/body";
 import { toScanDateString } from "@/lib/body/metrics";
 import { parseBodyImportText, type BodyImportFile } from "@/lib/body/schema";
-import { formatShortDate } from "@/lib/sessions/summary";
+import { formatShortDate } from "@/lib/format/dates";
 
 // Paste (or pick) the import JSON → validate + preview with the same zod schema the server uses
 // → save. The preview only renders after user input, so client-side date formatting can't cause

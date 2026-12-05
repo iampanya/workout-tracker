@@ -9,7 +9,7 @@ import { getWeightSteps } from "@/lib/exercises/settings";
 import { getRoutineTargets, type RoutineTarget } from "@/lib/routines/service";
 import { getPriorPrs, getRecentSessionSets } from "@/lib/sessions/service";
 import { sessionDisplayName } from "@/lib/sessions/history";
-import { formatShortDate } from "@/lib/sessions/summary";
+import { formatShortDate } from "@/lib/format/dates";
 import { QueryProvider } from "./QueryProvider";
 import { LoggingClient } from "./LoggingClient";
 

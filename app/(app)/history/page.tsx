@@ -9,7 +9,8 @@ import {
   sessionDisplayName,
   type CompletedSessionListItem,
 } from "@/lib/sessions/history";
-import { formatMonthHeading, formatRelativeDate, splitDuration } from "@/lib/sessions/summary";
+import { splitDuration } from "@/lib/sessions/summary";
+import { formatMonthHeading, formatRelativeDate } from "@/lib/format/dates";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";

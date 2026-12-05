@@ -17,12 +17,8 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { IconButton } from "@/components/ui/IconButton";
 import { formatLastSets, prefillFromLast } from "@/lib/sessions/last-session";
-import {
-  countSets,
-  formatShortDate,
-  topWorkingSet,
-  workingSetNumbers,
-} from "@/lib/sessions/summary";
+import { countSets, topWorkingSet, workingSetNumbers } from "@/lib/sessions/summary";
+import { formatShortDate } from "@/lib/format/dates";
 import { formatPr } from "@/lib/pr";
 import { WeightStepSheet } from "@/components/exercises/WeightStepSheet";
 import type { WeightStep } from "@/lib/insights/progression";

@@ -12,7 +12,7 @@ import {
 } from "@/lib/exercises/progress";
 import { aggregateSessionSeries } from "@/lib/progress";
 import { estimateOneRepMax } from "@/lib/pr";
-import { formatRelativeDate } from "@/lib/sessions/summary";
+import { formatRelativeDate } from "@/lib/format/dates";
 import { getWeightSteps } from "@/lib/exercises/settings";
 import { defaultWeightStep } from "@/lib/insights/progression";
 import { muscleLabel } from "@/components/ui/muscle";
