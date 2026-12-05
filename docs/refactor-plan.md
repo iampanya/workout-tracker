@@ -1,0 +1,134 @@
+# แผน refactor workout-tracker สู่ clean architecture (ทุก domain, แบ่ง phase)
+
+## Context
+
+จาก `docs/architecture.md` และ `docs/class-diagram.md`: ชั้น domain (ฟังก์ชันล้วนใน `lib/pr`, `lib/insights/*`, `lib/body/{metrics,balance,manual}`) ดีแล้ว แต่ชั้น use case ปนกัน — `lib/*/service.ts` รวมกฎธุรกิจ + query Prisma/`$queryRaw` + parse zod ไว้ในฟังก์ชันเดียว, entity ใช้ row type ของ Prisma ตรงๆ (`Session = sessions`), page 2 หน้า query Prisma เอง, server action บางตัว orchestrate เอง, presenter (`format*`) อยู่ใน `lib/`, และ UI import ข้าม route
+
+เป้าหมาย: ทุก domain มี 4 ชั้นตาม dependency rule (ลูกศรชี้เข้าในเสมอ) โดย **พฤติกรรมเดิมไม่เปลี่ยน** (ไม่มี migration, ไม่เปลี่ยน UI, คำตอบของ server action shape เดิม) และมี test คุมทุกชั้น
+
+ตัดสินใจแล้วกับผู้ใช้: ครบทุก domain แบ่ง phase / สไตล์ **function + type** (ไม่มี class, ไม่มี DI container) / ทดสอบ **unit + DB + QA ใน browser** (ไม่เพิ่ม Playwright)
+
+## สถาปัตยกรรมเป้าหมาย (ต่อ domain)
+
+```
+lib/<domain>/
+  model.ts          Domain: type ของ entity/value object + กฎล้วน (ห้าม import @prisma/client, next, lib/db, lib/session)
+  ports.ts          Application: type ของ repository/reader ที่ use case ต้องการ เช่น SessionRepository
+  use-cases.ts      Application: fn(deps, userId, cmd) — cmd มี type แล้ว (parse zod เสร็จที่ controller)
+  prisma-adapter.ts Adapter: implement ports ด้วย Prisma/$queryRaw + map row → domain type (Decimal→number, Date→string)
+  testing/fake.ts   in-memory implementation ของ ports (ใช้ใน unit test เท่านั้น)
+lib/composition.ts  composition root: makeDeps(prisma) รวม adapter ทุก domain (server-only)
+lib/actions/*.ts    Controller: requireUserId → schema.parse(input) → use case(deps, …) → revalidatePath
+app/(app)/**/page   Controller+presenter: getAuthUser → query use case → format → props
+lib/format/*.ts     Presenter ล้วน: format* ที่รับ locale (ย้ายมาจาก lib/sessions/summary.ts)
+```
+
+หลักการ:
+- **Port เป็น intent method ไม่ใช่ load/save aggregate ทั้งก้อน** — เช่น `nextSetNumber(sessionExerciseId)`, `insertSet(...)` เพื่อคงจำนวน query เท่าเดิม ส่วน invariant (finish ต้องมี set, `max+1`, PR = `(weight, reps)`) เป็นฟังก์ชันล้วนใน `model.ts`
+- **Isolation (`user_id`) เป็นหน้าที่ของ adapter** — ทุก port method รับ `userId` และ adapter ต้องกรองเสมอ; isolation test ย้ายไปอยู่ใน contract test ของ adapter
+- **Read side (dashboard/insights/history) เป็น query service** — port คืน view DTO ได้เลย ไม่ต้องผ่าน entity (CQRS-lite)
+- **Strangler**: ระหว่างย้าย ฟังก์ชัน `*ForUser` เดิมเหลือเป็น wrapper บางๆ ที่เรียก use case จนกว่า caller ย้ายครบ แล้วค่อยลบใน phase นั้น — test เดิมจึงเป็น safety net ตลอดทาง
+- Reuse ของเดิม: `lib/pr` (`isBetterSet`/`isNewPr`), `lib/insights/progression` (`nextTarget`, `resolveWeightStep`, `defaultWeightStep`), `lib/routines/rep-range` (`toRepRange`), `lib/sessions/serialize` (`toCompletedSession`), `lib/date` (`getTodayString`, `toDateOnlyString`), `lib/validation` (zod schemas), `lib/test-helpers` (`createTestUser`)
+
+## Phases
+
+แต่ละ phase = 1 PR/ชุด commit ที่ deploy ได้เอง (merge ทีละ phase), เรียงจากเสี่ยงน้อย → มาก
+
+### Phase 0 — Guardrails (ยังไม่ย้ายโค้ด)
+- บันทึก baseline: `npm test`, `npm run test:db`, `npx tsc --noEmit && npm run lint` ผ่านหมด
+- เพิ่ม **ESLint boundary rules** ใน `eslint.config.mjs` (`no-restricted-imports` แยกตาม glob) ระดับ `warn` ก่อน:
+  - `lib/**/model.ts`, `lib/pr.ts`, `lib/insights/{progression,analysis}.ts`, `lib/body/{metrics,balance,manual}.ts`: ห้าม `@prisma/client`, `@/lib/db`, `@/lib/session`, `next*`, `react`
+  - `lib/**/use-cases.ts`, `lib/**/ports.ts`: ห้าม `@prisma/client` (ยกเว้น `import type` ชั่วคราว), `@/lib/db`, `next*`
+  - `app/**`, `components/**`: ห้าม `@/lib/db` และ `@prisma/client`
+  - `app/(app)/<route>/**`: ห้าม import จาก route อื่น (`../<other>/…`)
+- ~~สร้าง `lib/composition.ts` และ `lib/testing/` helper กลาง~~ → เลื่อนไป Phase 2 (สร้างพร้อม adapter ตัวแรก จะได้ไม่มีโค้ดที่ไม่ถูกใช้)
+- **สถานะ:** ทำแล้ว (branch `refactor/phase-0-guardrails`) — baseline: tsc ผ่าน, lint 0 error, `npm test` 186, `test:db` 115; rule เตือน 18 จุด (page 14 ไฟล์ import `@/lib/db`, import ข้าม route 4 จุด)
+- เพิ่มหัวข้อ "Layering" ใน `CLAUDE.md` (โครงไฟล์ข้างบน + กฎ test list ใน package.json)
+
+### Phase 1 — แก้จุดข้ามชั้นทั่วโค้ด (ยังไม่ทำ port)
+1. **Page ไม่ query Prisma ตรง**: ย้าย query ใน `app/(app)/log/[sessionId]/page.tsx` → `getSessionForLogging(db, userId, sessionId)` ใน `lib/sessions/history.ts` (หรือ `logging.ts`); `app/(app)/exercises/[exerciseId]/page.tsx` → `getVisibleExercise(db, userId, id)` ใน `lib/exercises/service.ts`
+2. **Use case แทน orchestration ใน action**: `addExerciseToSession` (`lib/actions/sessions.ts`) เรียก 4 ฟังก์ชัน → รวมเป็น `addExerciseToSessionWithContext(db, userId, sessionId, exerciseId)` ใน service ให้ action เหลือ 3 บรรทัด; ทำแบบเดียวกันกับการประกอบ `exercises[]` ใน log page (`buildLoggingExercises` เป็นฟังก์ชันล้วนที่ test ได้)
+3. **Presenter ออกจาก `lib/sessions/summary.ts`**: ย้าย `formatSessionDate`, `formatShortDate`, `formatRelativeDate`, `formatMonthHeading`, `formatAxisDate`, `splitDuration` → `lib/format/dates.ts` (+ ย้ายเคส test จาก `summary.test.ts` → `lib/format/dates.test.ts`)
+4. **UI coupling**: `useStartSession` → `components/sessions/useStartSession.ts`; `RoutinePreviewText` → `components/routines/`; `DeltaBadge`, `GoalProgress` → `components/body/`; `ExercisePicker` รับ `onCreateCustom` เป็น prop แทน import `createCustomExercise` เอง
+5. ESLint boundary rule ของ `app/**`/`components/**` → `error` สำหรับ `@prisma/*` และการ import ข้าม route; ส่วน `@/lib/db` ใน page ยังเป็น `warn` จนกว่า domain นั้นย้ายไปใช้ `lib/composition.ts` (Phase 2–7) และเป็น `error` ใน Phase 8
+
+### Phase 2 — Sessions (pilot เต็มรูปแบบ)
+- `lib/sessions/model.ts`: `WorkoutSession`, `SessionExercise`, `SetEntry` (weightKg เป็น number), `nextSetNumber(existing)`, `assertCanFinish(exercises)` (ข้อความ error เดิมทั้ง 2 แบบ), `setIsPr(entry, prior)` (ใช้ `isNewPr`)
+- `lib/sessions/ports.ts`: `SessionRepository` (findOwned, create, addExercise, removeExercise, listExercisesWithSetCounts, complete, delete, updateNotes), `SetRepository` (findOwned, maxSetNumber, insert, update, delete), `TrainingHistory` (priorPr, priorPrs, recentSessionSets, sessionPrs), `Clock` (`now()`)
+- `lib/sessions/use-cases.ts`: startSession, addExercise(+context), removeExercise, logSet, updateSet, deleteSet, finishSession, discardSession, updateNotes, getLoggingView
+- `lib/sessions/prisma-adapter.ts`: ย้าย query จาก `service.ts` มา + **แก้ raw SQL ให้ cast parameter** (`user_id = ${userId}::uuid`) ใน `getPriorPr`, `getPriorPrs`, `getSessionPrs` (ปิด TODO "Raw SQL that casts uuid columns to text" ส่วน sessions)
+- `lib/actions/sessions.ts`: parse zod ที่นี่ แล้วเรียก use case ด้วย `deps` จาก `lib/composition.ts`
+- ลบ `lib/sessions/service.ts` เมื่อ caller (actions, pages, dashboard, routines tests) ย้ายครบ; `Session = sessions` หายไป
+
+### Phase 3 — Routines
+- `model.ts`: `Routine`, `RoutineExercise` (ใช้ `RepRange` จาก `rep-range.ts`), `nextPosition`, `moveWithin(list, id, direction)`
+- ports: `RoutineRepository` (+ `assertOwned` สำหรับ startSession ของ sessions ที่ตอนนี้เรียก `getRoutineWithExercises` ข้าม domain → ให้ sessions พึ่ง port `RoutineReader` แทน)
+- use cases: list/create/delete/addExercise/removeExercise/move/updateTargetSets/updateRepRange/getTargets
+
+### Phase 4 — Exercises (+ settings, progress)
+- `model.ts`: `Exercise` (visible = preset หรือของ user), `canArchive`
+- ports: `ExerciseCatalog` (listVisible, findVisible, create, archive, recentIds, stats), `WeightStepStore` (get/set), `ExerciseHistory` (history, pr)
+- adapter แก้ `::text` ใน `exercises/service.ts` และ `exercises/progress.ts`
+- `picker.ts` คงเป็นฟังก์ชันล้วนเหมือนเดิม
+
+### Phase 5 — Body
+- `model.ts` รวมกฎจาก `manual.ts` (`deriveManualMetrics`, duplicate/future time) + error code `BodyManualError`/`BodyImportError` (domain error เดิม)
+- ports: `BodyScanRepository` (upsert by measured_at, findManual, listForUser, delete), `BodyGoalRepository`, `TrainingVolumeReader` (`countWorkingSetsByMuscleGroup` ที่ตอนนี้อยู่ใน body/service แต่ query ตาราง sets)
+- adapter: Decimal→number, `scan_date` ใน TIME_ZONE (`toScanDateString`), แก้ `::text`
+- zod `bodyScanInputSchema`/`parseBodyImport` อยู่ที่ controller/`schema.ts` เหมือนเดิม
+
+### Phase 6 — Insights + Dashboard + History (read side)
+- port `TrainingReadModel` (completedSessionsInWindow, routineExercises, inProgress, overviewCounts, topPrs, sessionDetail, completedList)
+- use cases เป็น query: `getInsights(deps, userId, todayStr)` เรียก `buildInsights` เดิม, `getOverviewStats`, `listTopPrs`, `listCompletedSessions`, `getSessionDetail`, `getPreviousRoutineSession`
+- `lib/dashboard/current.ts` คงไว้ (request-scoped `cache()`) แต่เรียก use case ผ่าน `deps`
+- แก้ `::text` ใน `dashboard/service.ts`
+
+### Phase 7 — Backup + Profiles + Referrals
+- Backup ใช้ DB function `import_backup` → port `BackupStore` (exportUserData, importPayload) adapter เดียว; use case แค่ validate (`backupFileSchema`) + map error `BackupImportError`
+- Profiles/referrals: port เล็กๆ (`ProfileReader`, `ReferralStore`); `generateReferralCode` อยู่ `model.ts`
+
+### Phase 8 — Cleanup
+- ESLint boundary rules ทั้งหมด → `error`; ลบ wrapper ที่เหลือ
+- อัปเดต `CLAUDE.md` (Architecture/Gotchas ที่อ้าง `lib/<domain>/service.ts`, `toSetRow`, `addExerciseToSessionForUser` ฯลฯ), `docs/architecture.md`, `docs/class-diagram.md`, `README.md`, `todo.md` (ปิด TODO `::text`)
+
+## แนวทางการทดสอบ
+
+### ชั้นของ test
+| ชั้น | ไฟล์ | รันด้วย | สิ่งที่พิสูจน์ |
+|---|---|---|---|
+| Domain | `lib/<domain>/model.test.ts` | `npm test` | กฎล้วน: nextSetNumber หลังลบ set กลาง, assertCanFinish 3 กรณี, PR tie/more reps/warmup, moveWithin ขอบบน/ล่าง, deriveManualMetrics |
+| Use case | `lib/<domain>/use-cases.test.ts` + `testing/fake.ts` | `npm test` | flow + การเรียก port: ownership error เมื่อ fake คืน null, logSet คืน `{ set, isPr }`, finish ใช้ `Clock.now()`, startSession snapshot ลำดับ routine |
+| Adapter contract | `lib/<domain>/repository.contract.ts` (ฟังก์ชัน `describeXRepositoryContract(makeRepo)`) | fake: `npm test` / Prisma: `npm run test:db` | fake กับ Prisma ทำตัวเหมือนกัน **และ isolation**: user B อ่าน/แก้/ลบของ user A ไม่ได้ทุก method |
+| Adapter-only | `lib/<domain>/prisma-adapter.test.ts` | `npm run test:db` | สิ่งที่ fake จำลองไม่ได้: unique constraint `(session_exercise_id, set_number)`, cascade delete, `exercise_prs` view, `DISTINCT ON`/ranking ของ recent sets, Decimal→number, `@db.Date`→`YYYY-MM-DD` |
+| Architecture | `eslint.config.mjs` boundary rules | `npm run lint` | dependency rule ไม่ถูกละเมิด |
+| E2E manual | checklist ด้านล่าง | browser (preview tools) | UI ทำงานเหมือนเดิม |
+
+กฎ test list: ไฟล์ test ใหม่ที่ไม่ใช้ DB (`model.test.ts`, `use-cases.test.ts`, contract ที่รันกับ fake) ต้อง**เพิ่มใน `test` และ exclude ใน `test:db`** ของ `package.json`; contract ฝั่ง Prisma อยู่ในไฟล์ที่ test:db รัน (เช่น `prisma-adapter.test.ts` เรียก `describeXRepositoryContract(() => makePrismaX(prisma))`)
+
+### Safety net ระหว่างย้าย (ทุก phase)
+1. ก่อนแตะโค้ด: `npm test` + `npm run test:db` เขียว (DB test เดิม 7 ไฟล์ service รวม isolation test คือ characterization test)
+2. ย้ายแบบ strangler: service เดิมเรียก use case → test เดิมต้องยังเขียวโดย**ไม่แก้ test**
+3. เขียน test ชั้นใหม่ (domain → use case → contract) ให้ครอบทุกเคสของ test เดิม — map ทีละ `it(...)` (เช่น 30+ เคสใน `lib/sessions/service.test.ts`) เคสที่เป็น isolation ไปอยู่ contract, เคสที่พึ่ง SQL ไปอยู่ adapter-only
+4. ย้าย caller ครบ → ลบ service + test เดิมได้ก็ต่อเมื่อทุกเคสมีคู่ในชั้นใหม่แล้ว (เช็คจาก checklist mapping ใน PR description)
+5. ต่อ phase: `npx tsc --noEmit && npm run lint && npm test && DOTENV_CONFIG_PATH=.env.local npm run test:db`
+
+### Checklist QA ใน browser (`preview_start` dev server, sign in Google บน localhost)
+รันหลัง Phase 1, 2, 3, 4, 5, 6, 7 (เฉพาะหัวข้อที่ phase แตะ) — ทั้ง `th` และ `en`, light/dark, ขนาด mobile (`resize_window` mobile) และดู console ว่าไม่มี hydration error
+- **Logging (Phase 1–2)**: เริ่ม freeform + จาก routine (ลำดับ exercise ตรง routine) → เพิ่ม exercise ผ่าน `+` (picker เพิ่มหลายตัวติดกัน, สร้าง custom ใน picker) → log set: PR toast ครั้งแรก, set เบากว่าไม่ขึ้น PR, reps มากกว่าที่น้ำหนักเดิมขึ้น PR, warmup ไม่ขึ้น → แก้ set / ลบ set กลางแล้ว log ใหม่ (เลข set ไม่ชน, แสดง 1..n + W) → target chip/weight step sheet → Finish: ไม่มี exercise / มี exercise ไม่มี set ต้องเจอ alert → finish สำเร็จไปหน้า `/history/[id]?finished=1` → discard workout → Resume link ใน layout หายหลัง finish/discard
+- **Routines (3)**: สร้าง/ลบ routine, เพิ่ม/ลบ/ย้าย exercise, target sets, rep range, Start routine จากหน้า routines
+- **Exercises (4)**: list + filter, หน้า `/exercises/[id]` (PR, e1RM chart, history), แก้ weight step, archive custom, เปิด id ของ user อื่น → 404
+- **Body (5)**: import JSON (preview + replace), manual entry (เวลาซ้ำ/อนาคตถูกปฏิเสธ), แก้/ลบ manual, goals, dashboard Body card
+- **Read side (6)**: dashboard (streak, week stats, weekly volume, PR grid + NEW badge, recent), `/insights`, `/history` + detail + เปรียบเทียบ session ก่อนหน้า
+- **Backup (7)**: export → import merge/replace ได้ summary ถูก, ไฟล์ผิด format ได้ error ที่แปลแล้ว; Profile invite card
+
+### เกณฑ์ผ่านของแต่ละ phase
+- test ทุกชุดเขียว, lint ไม่มี error (boundary rule ของ phase นั้นเป็น `error`)
+- จำนวน query ต่อหน้าไม่เพิ่ม (เทียบ Prisma query log ของ log page/dashboard ก่อน-หลัง ด้วย `log: ['query']` ชั่วคราวใน dev)
+- QA checklist ของ phase ผ่าน + screenshot แนบ PR
+- ไม่มี migration ใน phase ใดเลย (ถ้าต้องมี ต้องแยก PR และทำตาม expand/contract ใน CLAUDE.md)
+
+## ไฟล์หลักที่แตะ
+- `eslint.config.mjs`, `package.json` (test lists), `lib/composition.ts` (ใหม่), `CLAUDE.md`, `docs/*.md`
+- `app/(app)/log/[sessionId]/page.tsx`, `app/(app)/exercises/[exerciseId]/page.tsx`, `lib/actions/*.ts`
+- ต่อ domain: `lib/<domain>/{model,ports,use-cases,prisma-adapter}.ts` + `testing/fake.ts` + tests; ลบ `lib/<domain>/service.ts` เมื่อจบ phase
+- `lib/sessions/summary.ts` → `lib/format/dates.ts`; ไฟล์ UI ที่ย้ายไป `components/{sessions,routines,body}/`
