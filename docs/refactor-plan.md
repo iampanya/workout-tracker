@@ -52,6 +52,8 @@ lib/format/*.ts     Presenter ล้วน: format* ที่รับ locale (�
 4. **UI coupling**: `useStartSession` → `components/sessions/useStartSession.ts`; `RoutinePreviewText` → `components/routines/`; `DeltaBadge`, `GoalProgress` → `components/body/`; `ExercisePicker` รับ `onCreateCustom` เป็น prop แทน import `createCustomExercise` เอง
 5. ESLint boundary rule ของ `app/**`/`components/**` → `error` สำหรับ `@prisma/*` และการ import ข้าม route; ส่วน `@/lib/db` ใน page ยังเป็น `warn` จนกว่า domain นั้นย้ายไปใช้ `lib/composition.ts` (Phase 2–7) และเป็น `error` ใน Phase 8
 
+- **สถานะ:** ทำแล้ว (branch `refactor/phase-1-cross-layer`) — ชื่อจริงที่ใช้: `getLoggingView` + `buildLoggingExercises` (`lib/sessions/logging.ts` / `logging-view.ts`), `addExerciseToSessionWithContext`, `getVisibleExercise`, `ExercisePicker` prop `onCreate` + `components/exercises/createExerciseOption.ts`; `splitDuration`/`sessionDurationMinutes` **คงไว้ใน `summary.ts`** (คืนตัวเลข ไม่ใช่ข้อความ); lint 0 error / 14 warning (เหลือ `@/lib/db` ใน page), `npm test` 194, `test:db` 123
+
 ### Phase 2 — Sessions (pilot เต็มรูปแบบ)
 - `lib/sessions/model.ts`: `WorkoutSession`, `SessionExercise`, `SetEntry` (weightKg เป็น number), `nextSetNumber(existing)`, `assertCanFinish(exercises)` (ข้อความ error เดิมทั้ง 2 แบบ), `setIsPr(entry, prior)` (ใช้ `isNewPr`)
 - `lib/sessions/ports.ts`: `SessionRepository` (findOwned, create, addExercise, removeExercise, listExercisesWithSetCounts, complete, delete, updateNotes), `SetRepository` (findOwned, maxSetNumber, insert, update, delete), `TrainingHistory` (priorPr, priorPrs, recentSessionSets, sessionPrs), `Clock` (`now()`)

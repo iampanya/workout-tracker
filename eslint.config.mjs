@@ -2,16 +2,24 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
-// Layer boundaries for the clean-architecture refactor (docs/class-diagram.md). Each block is
-// `warn` for now; a phase flips its block to `error` once the code it covers complies.
+// Layer boundaries for the clean-architecture refactor (docs/refactor-plan.md). A block is `warn`
+// until a phase makes the code it covers comply, then `error`.
 // Note: in flat config a later block's no-restricted-imports *replaces* an earlier one for files
-// both match, so the globs below must not overlap.
+// both match, so a narrower block must repeat the wider block's patterns (see components/ui).
+// Severity is per rule id, which is why the pages' @/lib/db warning uses the typescript-eslint
+// variant of the rule.
 const ROUTES = "body|dashboard|exercises|history|insights|log|profile|routines|settings";
 const FRAMEWORK_IMPORTS = [
   { group: ["@prisma/*"], message: "Domain code must not depend on Prisma; map rows in an adapter." },
   { group: ["next", "next/*", "next-auth", "next-auth/*", "next-intl", "next-intl/*"], message: "Domain code must not depend on the framework." },
   { group: ["react", "react-dom"], message: "Domain code must not depend on React." },
   { group: ["@/lib/db", "@/lib/session", "@/lib/actions/*"], message: "Domain code must not reach infrastructure or controllers." },
+];
+
+const UI_PATTERNS = [
+  { group: ["@prisma/*"], message: "UI must not depend on Prisma." },
+  { regex: `^(\\.\\./)+(${ROUTES})/`, message: "Don't import from another route; move shared code to components/." },
+  { regex: `^@/app/\\(app\\)/(${ROUTES})/`, message: "Don't import from another route; move shared code to components/." },
 ];
 
 const layerBoundaries = [
@@ -45,20 +53,39 @@ const layerBoundaries = [
     },
   },
   {
-    // UI: routes and components never touch the database client, and routes don't import each
-    // other (shared pieces go to components/).
+    // Presenters: pure formatting (locale in, string out) — same limits as domain code.
+    files: ["lib/format/**/*.ts"],
+    rules: { "no-restricted-imports": ["error", { patterns: FRAMEWORK_IMPORTS }] },
+  },
+  {
+    // UI: routes and components never touch Prisma, and routes don't import each other (shared
+    // pieces go to components/). Enforced since phase 1.
     files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}"],
+    rules: { "no-restricted-imports": ["error", { patterns: UI_PATTERNS }] },
+  },
+  {
+    // Design-system primitives take behavior as props; they never call server actions.
+    files: ["components/ui/**/*.{ts,tsx}"],
     rules: {
       "no-restricted-imports": [
-        "warn",
+        "error",
         {
           patterns: [
-            { group: ["@prisma/*"], message: "UI must not depend on Prisma." },
-            { group: ["@/lib/db"], message: "UI gets data through lib/composition (until then, this warning tracks what is left)." },
-            { regex: `^(\\.\\./)+(${ROUTES})/`, message: "Don't import from another route; move shared code to components/." },
-            { regex: `^@/app/\\(app\\)/(${ROUTES})/`, message: "Don't import from another route; move shared code to components/." },
+            ...UI_PATTERNS,
+            { group: ["@/lib/actions/*"], message: "components/ui takes callbacks as props (e.g. ExercisePicker onCreate)." },
           ],
         },
+      ],
+    },
+  },
+  {
+    // Pages still pass `prisma` into services until each domain moves behind lib/composition
+    // (phases 2-7). A separate rule id so this stays a warning while the block above errors.
+    files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "warn",
+        { patterns: [{ group: ["@/lib/db"], message: "UI gets data through lib/composition (tracks what is left until phase 8)." }] },
       ],
     },
   },
