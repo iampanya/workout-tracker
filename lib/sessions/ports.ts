@@ -28,7 +28,8 @@ export interface SessionRepository {
   ): Promise<SessionExercise>;
   // false when the session exercise isn't the caller's.
   deleteExercise(userId: string, sessionExerciseId: string): Promise<boolean>;
-  // Set count of each of the session's exercises (empty when none, or not the caller's).
+  // Set count of each of the session's exercises, in no particular order (empty when none, or
+  // not the caller's).
   exerciseSetCounts(userId: string, sessionId: string): Promise<number[]>;
   complete(userId: string, sessionId: string, at: Date): Promise<void>;
   delete(userId: string, sessionId: string): Promise<void>;
