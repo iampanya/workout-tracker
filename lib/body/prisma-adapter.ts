@@ -185,7 +185,7 @@ export function makeTrainingVolume(db: PrismaClient): TrainingVolume {
         join session_exercises se on se.id = st.session_exercise_id
         join sessions s on s.id = se.session_id
         join exercises e on e.id = st.exercise_id
-        where st.user_id::text = ${userId} and s.user_id::text = ${userId}
+        where st.user_id = ${userId}::uuid and s.user_id = ${userId}::uuid
           and not st.is_warmup and s.completed_at is not null
           and s.session_date >= ${from}::date and s.session_date <= ${to}::date
         group by e.muscle_group`);
