@@ -6,6 +6,7 @@ import {
   nextPosition,
   nextSetNumber,
   normalizeNotes,
+  sessionDisplayName,
 } from "./model";
 
 describe("nextSetNumber", () => {
@@ -68,5 +69,14 @@ describe("normalizeNotes", () => {
     expect(normalizeNotes("  felt strong  ")).toBe("felt strong");
     expect(normalizeNotes("   ")).toBeNull();
     expect(normalizeNotes("")).toBeNull();
+  });
+});
+
+describe("sessionDisplayName", () => {
+  it("prefers the snapshotted name, then the routine's, then the freeform label", () => {
+    expect(sessionDisplayName({ name: "Push", routineName: "Push Day" }, "Freeform")).toBe("Push");
+    expect(sessionDisplayName({ name: null, routineName: "Push Day" }, "Freeform")).toBe("Push Day");
+    expect(sessionDisplayName({ name: null, routineName: null }, "Freeform")).toBe("Freeform");
+    expect(sessionDisplayName({ name: null }, "Freeform")).toBe("Freeform");
   });
 });

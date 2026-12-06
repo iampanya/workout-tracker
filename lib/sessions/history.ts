@@ -1,38 +1,24 @@
 import type { PrismaClient } from "@prisma/client";
 import { toDateOnlyString } from "@/lib/date";
-import { type CompletedSession, toCompletedSession } from "./serialize";
+import {
+  sessionDisplayName,
+  type CompletedSession,
+  type CompletedSessionListItem,
+  type PreviousSessionComparison,
+  type SessionDetail,
+  type SessionListStats,
+} from "./model";
+import { toCompletedSession } from "./serialize";
 import { sessionDurationMinutes } from "./summary";
 
-export type { CompletedSession };
-export type SessionListStats = {
-  exerciseCount: number;
-  setCount: number;
-  // Working sets only (warmups excluded), matching computeSessionSummary.
-  volumeKg: number;
-  durationMin: number | null;
+export type {
+  CompletedSession,
+  CompletedSessionListItem,
+  PreviousSessionComparison,
+  SessionDetail,
+  SessionListStats,
 };
-export type CompletedSessionListItem = CompletedSession & {
-  routineName: string | null;
-  stats: SessionListStats;
-};
-
-export type SessionDetail = {
-  session: CompletedSession & { routineName: string | null };
-  exercises: {
-    exerciseId: string;
-    exerciseName: string;
-    sets: { weight_kg: number; reps: number; is_warmup: boolean; set_number: number }[];
-  }[];
-} | null;
-
-// The display label for a session: the name snapshotted at start, falling back to the linked
-// routine's current name, then the caller's translated "Freeform Workout".
-export function sessionDisplayName(
-  session: { name: string | null; routineName?: string | null },
-  freeformLabel: string
-): string {
-  return session.name ?? session.routineName ?? freeformLabel;
-}
+export { sessionDisplayName };
 
 export async function listCompletedSessions(
   db: PrismaClient,
@@ -130,11 +116,6 @@ export async function getSessionDetail(
   return { session: sessionWithRoutineName, exercises };
 }
 
-export type PreviousSessionComparison = {
-  sessionId: string;
-  sessionDate: string;
-  volumeKg: number;
-};
 
 // The most recent earlier completed session of the same routine, with its working-set volume,
 // so a finished workout can say "+8% vs last Push Day". Null for freeform sessions or the

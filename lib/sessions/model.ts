@@ -80,3 +80,57 @@ export function normalizeNotes(notes: string): string | null {
   const trimmed = notes.trim();
   return trimmed.length > 0 ? trimmed : null;
 }
+
+// ---- Read side: the string-dated shapes history, the dashboard and the layout render. ----
+
+// session_date as YYYY-MM-DD, timestamps as ISO — the wire format server components pass to
+// client components. One shape so history (completed) and dashboard (in-progress) stay in sync.
+export type CompletedSession = {
+  id: string;
+  user_id: string;
+  routine_id: string | null;
+  name: string | null;
+  session_date: string;
+  started_at: string;
+  completed_at: string | null;
+  notes: string | null;
+};
+
+export type InProgressSession = CompletedSession & { routineName: string | null };
+
+export type SessionListStats = {
+  exerciseCount: number;
+  setCount: number;
+  // Working sets only (warmups excluded), matching computeSessionSummary.
+  volumeKg: number;
+  durationMin: number | null;
+};
+
+export type CompletedSessionListItem = CompletedSession & {
+  routineName: string | null;
+  stats: SessionListStats;
+};
+
+export type SessionDetail = {
+  session: CompletedSession & { routineName: string | null };
+  exercises: {
+    exerciseId: string;
+    exerciseName: string;
+    sets: { weight_kg: number; reps: number; is_warmup: boolean; set_number: number }[];
+  }[];
+} | null;
+
+export type PreviousSessionComparison = {
+  sessionId: string;
+  sessionDate: string;
+  volumeKg: number;
+};
+
+// The display label for a session: the name snapshotted at start, falling back to the linked
+// routine's current name, then the caller's translated "Freeform Workout".
+export function sessionDisplayName(
+  session: { name: string | null; routineName?: string | null },
+  freeformLabel: string
+): string {
+  return session.name ?? session.routineName ?? freeformLabel;
+}

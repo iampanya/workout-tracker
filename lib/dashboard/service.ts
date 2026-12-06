@@ -1,16 +1,13 @@
 import { Prisma, type PrismaClient, type sessions } from "@prisma/client";
-import { addDays, getTodayString, getWeekStart, getWeekEnd, toDateOnlyString } from "@/lib/date";
-import type { PrRecord } from "@/lib/pr";
-import { type CompletedSession, toCompletedSession } from "@/lib/sessions/serialize";
-import type { SessionPr } from "@/lib/sessions/model";
+import { getTodayString, toDateOnlyString } from "@/lib/date";
+import { toCompletedSession } from "@/lib/sessions/serialize";
+import type { InProgressSession, SessionPr } from "@/lib/sessions/model";
 // Until the read side moves behind ports (phase 6), the dashboard builds sessions deps itself.
 import { makeSessionDeps } from "@/lib/sessions/prisma-adapter";
 import { getSessionPrs } from "@/lib/sessions/use-cases";
-import { computeStreakDays } from "./streak";
+import { overviewFromSessionDays, overviewWindow, type OverviewStats, type TopPr } from "./model";
 
-export type { SessionPr };
-
-export type InProgressSession = CompletedSession & { routineName: string | null };
+export type { InProgressSession, OverviewStats, SessionPr, TopPr };
 
 function serializeSession(s: sessions, routineName: string | null): InProgressSession {
   return { ...toCompletedSession(s), routineName };
@@ -28,52 +25,34 @@ export async function listInProgressSessions(
   return rows.map(({ routines, ...session }) => serializeSession(session, routines?.name ?? null));
 }
 
-export type OverviewStats = {
-  streakDays: number;
-  sessionsThisWeek: number;
-  volumeThisWeekKg: number;
-};
-
-const STREAK_LOOKBACK_DAYS = 90;
-
 // `todayStr` (YYYY-MM-DD) is injectable (default: today in TIME_ZONE) so tests can pin it.
 export async function getOverviewStats(
   db: PrismaClient,
   userId: string,
   todayStr: string = getTodayString()
 ): Promise<OverviewStats> {
-  const lookbackStart = addDays(todayStr, -STREAK_LOOKBACK_DAYS);
-  const weekStart = getWeekStart(todayStr);
-  const weekEnd = getWeekEnd(todayStr);
-
+  const window = overviewWindow(todayStr);
   const recentRows = await db.sessions.findMany({
     where: {
       user_id: userId,
       completed_at: { not: null },
-      session_date: { gte: new Date(lookbackStart), lte: new Date(todayStr) },
+      session_date: { gte: new Date(window.from), lte: new Date(window.to) },
     },
     orderBy: { session_date: "desc" },
     select: { id: true, session_date: true },
   });
-  const recentSessions = recentRows.map((s) => ({ id: s.id, session_date: toDateOnlyString(s.session_date) }));
-
-  const streakDays = computeStreakDays(
-    recentSessions.map((s) => s.session_date),
+  const { streakDays, sessionsThisWeek, weekSessionIds } = overviewFromSessionDays(
+    recentRows.map((s) => ({ id: s.id, date: toDateOnlyString(s.session_date) })),
     todayStr
   );
 
-  const weekSessions = recentSessions.filter(
-    (s) => s.session_date >= weekStart && s.session_date <= weekEnd
-  );
-  const sessionsThisWeek = weekSessions.length;
-
   let volumeThisWeekKg = 0;
-  if (weekSessions.length > 0) {
+  if (weekSessionIds.length > 0) {
     const weekSets = await db.sets.findMany({
       where: {
         user_id: userId,
         is_warmup: false,
-        session_exercises: { session_id: { in: weekSessions.map((s) => s.id) } },
+        session_exercises: { session_id: { in: weekSessionIds } },
       },
       select: { weight_kg: true, reps: true },
     });
@@ -82,8 +61,6 @@ export async function getOverviewStats(
 
   return { streakDays, sessionsThisWeek, volumeThisWeekKg };
 }
-
-export type TopPr = { exerciseId: string; exerciseName: string } & PrRecord;
 
 // All-time top lifts from the live exercise_prs view (read via raw SQL — it's a view, not a
 // Prisma model). Names are fetched in a second query.
