@@ -1,15 +1,11 @@
 import type { PrismaClient } from "@prisma/client";
 import type { Profile } from "./model";
+import { makeProfileDeps } from "./prisma-adapter";
+import * as useCases from "./use-cases";
 
 export type { Profile };
 
-// Reads the caller's own profile. Scoped by id (the caller's userId) now that RLS no longer
-// applies on the direct connection.
+// Strangler: delegates to the use case until callers move to deps.profiles.
 export async function getProfile(db: PrismaClient, userId: string): Promise<Profile> {
-  const row = await db.profiles.findUnique({
-    where: { id: userId },
-    select: { username: true, created_at: true },
-  });
-  if (!row) throw new Error("Profile not found");
-  return { username: row.username, createdAt: row.created_at.toISOString() };
+  return useCases.getProfile(makeProfileDeps(db), userId);
 }
