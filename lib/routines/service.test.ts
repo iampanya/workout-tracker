@@ -81,6 +81,26 @@ describe("routines service", () => {
     expect(exercises[0].id).toBe(first.id);
   });
 
+  it("moves an exercise up across the gap a removed one left", async () => {
+    // Positions [0,1,2] → remove the middle → [0,2]. The neighbor is the previous exercise in
+    // order, not position − 1, so moving the last one up still swaps it with the first.
+    const routine = await createRoutineForUser(prisma, userId, { name: "Gap Move" });
+    const custom = await createCustomExerciseForUser(prisma, userId, {
+      name: `Gap Move Exercise ${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      muscleGroup: "Back",
+    });
+    const first = await addExerciseToRoutineForUser(prisma, userId, { routineId: routine.id, exerciseId: benchId });
+    const middle = await addExerciseToRoutineForUser(prisma, userId, { routineId: routine.id, exerciseId: squatId });
+    const last = await addExerciseToRoutineForUser(prisma, userId, { routineId: routine.id, exerciseId: custom.id });
+    await removeRoutineExerciseForUser(prisma, userId, middle.id);
+
+    await moveRoutineExerciseForUser(prisma, userId, last.id, "up");
+
+    const { exercises } = await getRoutineWithExercises(prisma, userId, routine.id);
+    expect(exercises.map((e) => e.id)).toEqual([last.id, first.id]);
+    expect(exercises.map((e) => e.position).every((p) => p >= 0)).toBe(true);
+  });
+
   it("removes an exercise from a routine", async () => {
     const routine = await createRoutineForUser(prisma, userId, { name: "Remove Test" });
     const entry = await addExerciseToRoutineForUser(prisma, userId, {

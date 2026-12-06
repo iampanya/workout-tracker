@@ -6,9 +6,10 @@ import { Prisma, type PrismaClient, type sets } from "@prisma/client";
 import { toDateOnlyString } from "@/lib/date";
 import type { PrRecord } from "@/lib/pr";
 import { isBetterSet } from "@/lib/pr";
-import { listExercises, listRecentExerciseIds } from "@/lib/exercises/service";
+import { getVisibleExercise, listExercises, listRecentExerciseIds } from "@/lib/exercises/service";
 import { getWeightSteps } from "@/lib/exercises/settings";
-import { getRoutineTargets, getRoutineWithExercises } from "@/lib/routines/service";
+import { makeRoutineDeps } from "@/lib/routines/prisma-adapter";
+import { getRoutineExercises, getRoutineTargets } from "@/lib/routines/use-cases";
 import type { LastSession } from "./last-session";
 import type { SessionPr, SetEntry } from "./model";
 import type {
@@ -357,25 +358,21 @@ export function makeLoggingReader(db: PrismaClient): LoggingReader {
 // Temporary bridges to domains that haven't moved behind ports yet (phases 3–4 replace these).
 export function makeExerciseCatalog(db: PrismaClient): ExerciseCatalog {
   return {
-    async isVisible(userId, exerciseId) {
-      const exercise = await db.exercises.findFirst({
-        where: { id: exerciseId, OR: [{ user_id: null }, { user_id: userId }] },
-        select: { id: true },
-      });
-      return exercise !== null;
-    },
+    isVisible: async (userId, exerciseId) =>
+      (await getVisibleExercise(db, userId, exerciseId)) !== null,
     list: (userId) => listExercises(db, userId),
     recentIds: (userId) => listRecentExerciseIds(db, userId),
   };
 }
 
 export function makeRoutineTemplates(db: PrismaClient): RoutineTemplates {
+  const routines = makeRoutineDeps(db);
   return {
     async exercisesFor(userId, routineId) {
-      const { exercises } = await getRoutineWithExercises(db, userId, routineId);
+      const { exercises } = await getRoutineExercises(routines, userId, routineId);
       return exercises.map((e) => ({ exerciseId: e.exercise_id, position: e.position }));
     },
-    targets: (userId, routineId) => getRoutineTargets(db, userId, routineId),
+    targets: (userId, routineId) => getRoutineTargets(routines, userId, routineId),
   };
 }
 

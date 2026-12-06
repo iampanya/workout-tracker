@@ -5,7 +5,7 @@
 
 import type { PrRecord } from "@/lib/pr";
 import type { WeightStep } from "@/lib/insights/progression";
-import type { RepRange } from "@/lib/routines/rep-range";
+import type { RoutineTarget } from "@/lib/routines/model";
 import type { LastSession } from "./last-session";
 import type { SessionExercise, SessionPr, SetEntry, SetValues, WorkoutSession } from "./model";
 
@@ -92,8 +92,8 @@ export type CatalogExercise = {
   is_preset: boolean;
 };
 
-// Owned by other domains that haven't moved yet (exercises, routines): the sessions adapter
-// implements these by delegating to their services until phases 3–4 give them adapters.
+// Owned by other domains. The sessions adapter implements them by delegating: RoutineTemplates to
+// the routines use cases, the exercise ports to lib/exercises until phase 4 gives it an adapter.
 export interface ExerciseCatalog {
   // Presets plus the caller's own exercises.
   isVisible(userId: string, exerciseId: string): Promise<boolean>;
@@ -101,7 +101,7 @@ export interface ExerciseCatalog {
   recentIds(userId: string): Promise<string[]>;
 }
 
-export type RoutineTarget = { targetSets: number | null; repRange: RepRange | null };
+export type { RoutineTarget };
 
 export interface RoutineTemplates {
   // The routine's exercises in order. Throws when the routine isn't the caller's.
