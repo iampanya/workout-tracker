@@ -54,9 +54,10 @@ const layerBoundaries = [
     },
   },
   {
-    // Migrated domains (phase 2: sessions, phase 3: routines). Same limits as above, as errors,
-    // plus no reaching into other domains' services or adapters — those come in through ports.
-    files: ["lib/{sessions,routines}/{model,ports,use-cases}.ts"],
+    // Migrated domains (phases 2-4: sessions, routines, exercises). Same limits as above, as
+    // errors, plus no reaching into other domains' services or adapters — those come in through
+    // ports.
+    files: ["lib/{sessions,routines,exercises}/{model,ports,use-cases}.ts"],
     rules: {
       "no-restricted-imports": [
         "error",
@@ -64,7 +65,7 @@ const layerBoundaries = [
           patterns: [
             ...FRAMEWORK_IMPORTS,
             {
-              group: ["@/lib/*/service", "@/lib/*/prisma-adapter", "./prisma-adapter", "@/lib/composition", "@/lib/exercises/settings"],
+              group: ["@/lib/*/service", "@/lib/*/prisma-adapter", "./prisma-adapter", "@/lib/composition"],
               message: "Use cases reach infrastructure and other domains through ports (deps).",
             },
           ],
