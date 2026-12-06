@@ -60,10 +60,8 @@ export function nextSetNumber(maxSetNumber: number | null): number {
   return maxSetNumber === null ? 1 : maxSetNumber + 1;
 }
 
-// Same rule for an exercise's position in the session (positions start at 0).
-export function nextPosition(maxPosition: number | null): number {
-  return maxPosition === null ? 0 : maxPosition + 1;
-}
+// Same rule for an exercise's position in the session (shared with routines).
+export { nextPosition } from "@/lib/ordering";
 
 // A session can finish only with at least one exercise, and every exercise needs a logged set.
 // Takes the set count of each exercise in the session.
