@@ -10,9 +10,8 @@
 
 ## Next — Raw SQL that casts uuid columns to text
 
-Some `$queryRaw` queries still filter with `user_id::text = ${userId}` (`lib/body/service.ts`,
-`lib/dashboard/service.ts`; sessions and exercises are done), which stops Postgres from using the
-index. Switch them to `user_id = ${userId}::uuid` like `getRecentSessionSets`.
+Some `$queryRaw` queries still filter with `user_id::text = ${userId}` (`lib/dashboard/service.ts`;
+sessions, exercises and body are done), which stops Postgres from using the index. Switch them to `user_id = ${userId}::uuid` like `getRecentSessionSets`.
 
 ## Next — Body scans follow-ups
 

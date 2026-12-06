@@ -54,10 +54,10 @@ const layerBoundaries = [
     },
   },
   {
-    // Migrated domains (phases 2-4: sessions, routines, exercises). Same limits as above, as
-    // errors, plus no reaching into other domains' services or adapters — those come in through
-    // ports.
-    files: ["lib/{sessions,routines,exercises}/{model,ports,use-cases}.ts"],
+    // Migrated domains (phases 2-5: sessions, routines, exercises, body). Same limits as above,
+    // as errors, plus no reaching into other domains' services or adapters — those come in
+    // through ports. Body's other pure modules (metrics, balance, manual) are held to it too.
+    files: ["lib/{sessions,routines,exercises,body}/{model,ports,use-cases}.ts", "lib/body/{metrics,balance,manual}.ts"],
     rules: {
       "no-restricted-imports": [
         "error",
