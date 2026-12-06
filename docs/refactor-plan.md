@@ -1,5 +1,7 @@
 # แผน refactor workout-tracker สู่ clean architecture (ทุก domain, แบ่ง phase)
 
+> **สถานะ: เสร็จแล้วทุก phase (0–8, 2026-12-06).** เอกสารนี้เก็บไว้เป็นประวัติ — สถาปัตยกรรมปัจจุบันอยู่ที่ `docs/architecture.md`, `docs/class-diagram.md` และ `CLAUDE.md` หัวข้อ Layering; เหตุผลอยู่ที่ `docs/adr/0002-layered-architecture.md`
+
 ## Context
 
 จาก `docs/architecture.md` และ `docs/class-diagram.md`: ชั้น domain (ฟังก์ชันล้วนใน `lib/pr`, `lib/insights/*`, `lib/body/{metrics,balance,manual}`) ดีแล้ว แต่ชั้น use case ปนกัน — `lib/*/service.ts` รวมกฎธุรกิจ + query Prisma/`$queryRaw` + parse zod ไว้ในฟังก์ชันเดียว, entity ใช้ row type ของ Prisma ตรงๆ (`Session = sessions`), page 2 หน้า query Prisma เอง, server action บางตัว orchestrate เอง, presenter (`format*`) อยู่ใน `lib/`, และ UI import ข้าม route
@@ -98,6 +100,7 @@ lib/format/*.ts     Presenter ล้วน: format* ที่รับ locale (�
 ### Phase 8 — Cleanup
 - ESLint boundary rules ทั้งหมด → `error`; ลบ wrapper ที่เหลือ
 - อัปเดต `CLAUDE.md` (Architecture/Gotchas ที่อ้าง `lib/<domain>/service.ts`, `toSetRow`, `addExerciseToSessionForUser` ฯลฯ), `docs/architecture.md`, `docs/class-diagram.md`, `README.md`, `todo.md` (ปิด TODO `::text`)
+- **สถานะ:** ทำแล้ว (branch `refactor/phase-8-cleanup`) — `toCompletedSession` ย้ายเข้า `lib/sessions/prisma-adapter.ts` (ลบ `serialize.ts` ที่ import `@prisma/client`), `lib/body/fixtures.ts` → `lib/body/testing/fixtures.ts`; `eslint.config.mjs` เขียนใหม่ด้วยค่าคงที่ร่วม (`NO_PRISMA`, `FRAMEWORK_IMPORTS`, `VIA_PORTS`, `UI_PATTERNS`, `PURE_FILES`, `TEST_FILES`) — ทุกบล็อกเป็น `error`, กฎใหม่: `@prisma/*` ได้แค่ใน adapter/`lib/db.ts`/`lib/composition.ts`/test, pure helper ทุกตัว (`PURE_FILES`) ห้าม import framework/DB/adapter/composition, `lib/actions/**` ห้าม `@/lib/db`/adapter, `@/lib/db` ในหน้า/คอมโพเนนต์เป็น error ใน rule id เดียวกับกฎ UI, และโค้ดแอปห้าม import `testing/` (พิสูจน์ทุกกฎด้วย `eslint --stdin`); เอกสาร `architecture.md`, `class-diagram.md` (เปลี่ยนจาก "ก่อน + แผน" เป็นสถาปัตยกรรมปัจจุบัน), `CLAUDE.md`, `README.md` และ ADR ใหม่ `docs/adr/0002-layered-architecture.md`. **ต่างจากแผน:** ไม่ได้ลบ "wrapper ที่เหลือ" — `lib/*/testing/db-fixtures.ts` (API `*ForUser` เดิม) เก็บไว้เป็น seed helper ของ DB test ตามที่ผู้ใช้ตัดสินใจ และ lint กันไม่ให้โค้ดแอป import; TODO `::text` ปิดไปแล้วใน Phase 6. lint 0 error / 0 warning, `npm test` 353, `test:db` 177; ไม่มีโค้ด query เปลี่ยน
 
 ## แนวทางการทดสอบ
 

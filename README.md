@@ -4,8 +4,8 @@ A weight-training log: routines, per-set weight/reps tracking, progressive-overl
 
 **Google sign-in.** Anyone can sign in with a Google account; a profile (username derived from the
 email, plus a personal referral code) is provisioned automatically on first login. Each user's data is
-isolated **at the application layer** — every query is scoped by `user_id` in the service layer
-(`lib/*/service.ts`), not by Postgres row-level security.
+isolated **at the application layer** — every query is scoped by `user_id` in each domain's Prisma
+adapter (`lib/*/prisma-adapter.ts`), not by Postgres row-level security.
 
 **Portable data layer.** The app talks to Postgres directly through Prisma over `DATABASE_URL`. Nothing
 is tied to a specific host — point `DATABASE_URL` at any Postgres (local Docker, Supabase, Neon, RDS,
@@ -70,9 +70,11 @@ See **[`docs/DEPLOY.md`](docs/DEPLOY.md)** for the full production runbook (any 
   (Auth.js middleware).
 - Auth callback lives at `/api/auth/callback/google` (Auth.js). The Google Cloud OAuth client must list
   this exact URI (per environment).
-- Data isolation is enforced in the service layer (`user_id` scoping), **not** RLS — a query that forgets
-  to scope by `user_id` would leak data, so every service function takes a `userId` and filters by it, and
-  there are cross-user isolation tests (e.g. `lib/exercises/service.test.ts`).
+- Data isolation is enforced in the adapters (`user_id` scoping), **not** RLS — a query that forgets
+  to scope by `user_id` would leak data, so every port method takes a `userId` and the adapter filters by
+  it, and there are cross-user isolation tests (each domain's `repository.contract.ts`, run against
+  Postgres by its `prisma-adapter.test.ts`). The layering (pages/actions → use cases → ports ← adapters)
+  is described in `docs/architecture.md` and enforced by `npm run lint`.
 - All weights are stored and displayed in kilograms.
 - Body scans: arboleaf exports an image-only PDF per scan. Ask Claude Code to convert it (project skill
   `.claude/skills/arboleaf-to-json`) into the import JSON, written to the gitignored `body-scans/`, then
