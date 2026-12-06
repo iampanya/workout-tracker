@@ -1,43 +1,49 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { prisma } from "@/lib/db";
 import { requireUserId } from "@/lib/session";
+import { deps } from "@/lib/composition";
 import {
-  createRoutineForUser,
-  deleteRoutineForUser,
-  addExerciseToRoutineForUser,
-  removeRoutineExerciseForUser,
-  moveRoutineExerciseForUser,
-  updateRoutineExerciseTargetSetsForUser,
-  updateRoutineExerciseRepRangeForUser,
-} from "@/lib/routines/service";
+  addRoutineExerciseSchema,
+  createRoutineSchema,
+  updateRoutineRepRangeSchema,
+  updateRoutineTargetSetsSchema,
+} from "@/lib/validation";
+import {
+  addExercise,
+  createRoutine as createRoutineUseCase,
+  deleteRoutine as deleteRoutineUseCase,
+  moveExercise,
+  removeExercise,
+  updateRepRange,
+  updateTargetSets,
+} from "@/lib/routines/use-cases";
 import type { RepRange } from "@/lib/routines/rep-range";
 
 export async function createRoutine(input: unknown) {
   const userId = await requireUserId();
-  const routine = await createRoutineForUser(prisma, userId, input);
+  const routine = await createRoutineUseCase(deps.routines, userId, createRoutineSchema.parse(input));
   revalidatePath("/routines");
   return routine;
 }
 
 export async function deleteRoutine(routineId: string) {
   const userId = await requireUserId();
-  await deleteRoutineForUser(prisma, userId, routineId);
+  await deleteRoutineUseCase(deps.routines, userId, routineId);
   revalidatePath("/routines");
 }
 
 export async function addExerciseToRoutine(input: unknown) {
   const userId = await requireUserId();
-  const parsed = input as { routineId: string };
-  const result = await addExerciseToRoutineForUser(prisma, userId, input);
-  revalidatePath(`/routines/${parsed.routineId}`);
+  const cmd = addRoutineExerciseSchema.omit({ position: true }).parse(input);
+  const result = await addExercise(deps.routines, userId, cmd);
+  revalidatePath(`/routines/${cmd.routineId}`);
   return result;
 }
 
 export async function removeRoutineExercise(routineExerciseId: string, routineId: string) {
   const userId = await requireUserId();
-  await removeRoutineExerciseForUser(prisma, userId, routineExerciseId);
+  await removeExercise(deps.routines, userId, routineExerciseId);
   revalidatePath(`/routines/${routineId}`);
 }
 
@@ -47,7 +53,7 @@ export async function moveRoutineExercise(
   direction: "up" | "down"
 ) {
   const userId = await requireUserId();
-  await moveRoutineExerciseForUser(prisma, userId, routineExerciseId, direction);
+  await moveExercise(deps.routines, userId, routineExerciseId, direction);
   revalidatePath(`/routines/${routineId}`);
 }
 
@@ -57,7 +63,8 @@ export async function updateRoutineExerciseTargetSets(
   targetSets: number | null
 ) {
   const userId = await requireUserId();
-  await updateRoutineExerciseTargetSetsForUser(prisma, userId, routineExerciseId, { targetSets });
+  const cmd = updateRoutineTargetSetsSchema.parse({ targetSets });
+  await updateTargetSets(deps.routines, userId, routineExerciseId, cmd);
   revalidatePath(`/routines/${routineId}`);
 }
 
@@ -67,6 +74,7 @@ export async function updateRoutineExerciseRepRange(
   repRange: RepRange | null
 ) {
   const userId = await requireUserId();
-  await updateRoutineExerciseRepRangeForUser(prisma, userId, routineExerciseId, { repRange });
+  const cmd = updateRoutineRepRangeSchema.parse({ repRange });
+  await updateRepRange(deps.routines, userId, routineExerciseId, cmd);
   revalidatePath(`/routines/${routineId}`);
 }

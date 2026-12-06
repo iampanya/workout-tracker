@@ -1,11 +1,11 @@
 import { notFound } from "next/navigation";
+import { z } from "zod";
 import { getTranslations } from "next-intl/server";
 import { ListPlus } from "@phosphor-icons/react/ssr";
 import { getAuthUser } from "@/lib/session";
-import { prisma } from "@/lib/db";
-import { getRoutineWithExercises } from "@/lib/routines/service";
+import { deps } from "@/lib/composition";
+import { getRoutineEditorView } from "@/lib/routines/use-cases";
 import { toRepRange } from "@/lib/routines/rep-range";
-import { listExercises, listRecentExerciseIds } from "@/lib/exercises/service";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { RoutineExerciseRow } from "./RoutineExerciseRow";
 import { AddExerciseToRoutine } from "./AddExerciseToRoutine";
@@ -18,16 +18,16 @@ export default async function RoutineEditorPage({
 }) {
   const { routineId } = await params;
   const userId = (await getAuthUser())!.id;
-  const [routineResult, allExercises, recentExerciseIds] = await Promise.all([
-    // getRoutineWithExercises throws for a missing / not-owned routine → 404 instead of a crash.
-    getRoutineWithExercises(prisma, userId, routineId).catch(() => null),
-    listExercises(prisma, userId),
-    listRecentExerciseIds(prisma, userId),
-  ]);
-  if (!routineResult) {
+  // A malformed id would make Postgres reject the uuid cast; it's a 404 like a missing routine.
+  if (!z.string().uuid().safeParse(routineId).success) {
     notFound();
   }
-  const { routine, exercises } = routineResult;
+  // null for a missing / not-owned routine → 404.
+  const view = await getRoutineEditorView(deps.routines, userId, routineId);
+  if (!view) {
+    notFound();
+  }
+  const { routine, exercises, availableExercises: allExercises, recentExerciseIds } = view;
   const [t, tc] = await Promise.all([getTranslations("routines"), getTranslations("common")]);
 
   return (

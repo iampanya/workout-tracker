@@ -10,7 +10,7 @@ import {
   finishSessionForUser,
 } from "@/lib/sessions/testing/db-fixtures";
 import { listCompletedSessions, getSessionDetail, getPreviousRoutineSession } from "./history";
-import { createRoutineForUser, addExerciseToRoutineForUser } from "@/lib/routines/service";
+import { createRoutineForUser, addExerciseToRoutineForUser } from "@/lib/routines/testing/db-fixtures";
 
 // A finished session needs at least one logged set; seed one on a preset exercise for
 // tests that only care about which sessions are completed.

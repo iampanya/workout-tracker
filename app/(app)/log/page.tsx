@@ -1,8 +1,8 @@
 import { ArrowRight } from "@phosphor-icons/react/ssr";
 import { getLocale, getTranslations } from "next-intl/server";
 import { getAuthUser } from "@/lib/session";
-import { prisma } from "@/lib/db";
-import { listRoutines } from "@/lib/routines/service";
+import { deps } from "@/lib/composition";
+import { listRoutines } from "@/lib/routines/use-cases";
 import { getInProgressSessions } from "@/lib/dashboard/current";
 import { sessionDisplayName } from "@/lib/sessions/history";
 import { formatSessionDate } from "@/lib/format/dates";
@@ -13,7 +13,7 @@ import { StartSessionButtons } from "./StartSessionButtons";
 export default async function LogPage() {
   const user = await getAuthUser();
   const [routines, inProgress] = await Promise.all([
-    listRoutines(prisma, user!.id),
+    listRoutines(deps.routines, user!.id),
     getInProgressSessions(),
   ]);
   const current = inProgress[0] ?? null;

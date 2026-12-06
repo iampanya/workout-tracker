@@ -1,5 +1,6 @@
-// Transitional wrapper (refactor phase 3): the old `(db, userId, input)` API over the routines use
-// cases, so existing tests keep proving the behavior while callers move to lib/composition.
+// Test-only: the `(db, userId, input)` routine API over the use cases (zod parse included), used by
+// DB tests — this domain's and others' (insights, sessions) — to seed routines. Never app code:
+// the app parses in lib/actions/routines.ts and gets its deps from lib/composition.
 import type { PrismaClient } from "@prisma/client";
 import {
   createRoutineSchema,
@@ -7,9 +8,9 @@ import {
   updateRoutineTargetSetsSchema,
   updateRoutineRepRangeSchema,
 } from "@/lib/validation";
-import { makeRoutineDeps } from "./prisma-adapter";
-import * as uc from "./use-cases";
-import type { Routine, RoutineExercise, RoutineExerciseWithExercise, RoutineListItem, RoutineTarget } from "./model";
+import { makeRoutineDeps } from "../prisma-adapter";
+import * as uc from "../use-cases";
+import type { Routine, RoutineExercise, RoutineExerciseWithExercise, RoutineListItem, RoutineTarget } from "../model";
 
 export type { Routine, RoutineExercise, RoutineExerciseWithExercise, RoutineListItem, RoutineTarget };
 

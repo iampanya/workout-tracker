@@ -14,7 +14,7 @@ import {
   updateRoutineExerciseTargetSetsForUser,
   getRoutineTargets,
   updateRoutineExerciseRepRangeForUser,
-} from "./service";
+} from "./testing/db-fixtures";
 
 describe("routines service", () => {
   let userId: string;

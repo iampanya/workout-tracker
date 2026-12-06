@@ -9,7 +9,7 @@ import {
   createRoutineForUser,
   addExerciseToRoutineForUser,
   updateRoutineExerciseRepRangeForUser,
-} from "@/lib/routines/service";
+} from "@/lib/routines/testing/db-fixtures";
 import { createCustomExerciseForUser } from "@/lib/exercises/service";
 import {
   startSessionForUser,

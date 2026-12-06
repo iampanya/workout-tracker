@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import { createTestUser } from "@/lib/test-helpers";
 import { prisma } from "@/lib/db";
 import { createCustomExerciseForUser } from "@/lib/exercises/service";
-import { addExerciseToRoutineForUser, createRoutineForUser } from "@/lib/routines/service";
+import { addExerciseToRoutineForUser, createRoutineForUser } from "@/lib/routines/testing/db-fixtures";
 import {
   addExerciseToSessionForUser,
   finishSessionForUser,

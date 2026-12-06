@@ -2,8 +2,8 @@ import Link from "next/link";
 import { CaretRight, ListChecks } from "@phosphor-icons/react/ssr";
 import { getTranslations } from "next-intl/server";
 import { getAuthUser } from "@/lib/session";
-import { prisma } from "@/lib/db";
-import { listRoutines } from "@/lib/routines/service";
+import { deps } from "@/lib/composition";
+import { listRoutines } from "@/lib/routines/use-cases";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { CreateRoutineForm } from "./CreateRoutineForm";
@@ -13,7 +13,7 @@ import { StartRoutineButton } from "./StartRoutineButton";
 
 export default async function RoutinesPage() {
   const user = await getAuthUser();
-  const routines = await listRoutines(prisma, user!.id);
+  const routines = await listRoutines(deps.routines, user!.id);
   const t = await getTranslations("routines");
 
   return (
