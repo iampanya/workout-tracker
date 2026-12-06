@@ -1,11 +1,11 @@
 import { notFound } from "next/navigation";
-import { z } from "zod";
 import { getTranslations } from "next-intl/server";
 import { ListPlus } from "@phosphor-icons/react/ssr";
 import { getAuthUser } from "@/lib/session";
 import { deps } from "@/lib/composition";
 import { getRoutineEditorView } from "@/lib/routines/use-cases";
 import { toRepRange } from "@/lib/routines/rep-range";
+import { isUuid } from "@/lib/validation";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { RoutineExerciseRow } from "./RoutineExerciseRow";
 import { AddExerciseToRoutine } from "./AddExerciseToRoutine";
@@ -18,8 +18,7 @@ export default async function RoutineEditorPage({
 }) {
   const { routineId } = await params;
   const userId = (await getAuthUser())!.id;
-  // A malformed id would make Postgres reject the uuid cast; it's a 404 like a missing routine.
-  if (!z.string().uuid().safeParse(routineId).success) {
+  if (!isUuid(routineId)) {
     notFound();
   }
   // null for a missing / not-owned routine → 404.

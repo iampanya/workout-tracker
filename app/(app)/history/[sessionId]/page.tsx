@@ -20,6 +20,7 @@ import { getSessionPrs } from "@/lib/sessions/use-cases";
 import { formatPr } from "@/lib/pr";
 import { computeSessionSummary, topWorkingSet, workingSetNumbers, countSets, sessionDurationMinutes, splitDuration } from "@/lib/sessions/summary";
 import { formatSessionDate } from "@/lib/format/dates";
+import { isUuid } from "@/lib/validation";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
@@ -68,6 +69,9 @@ export default async function SessionDetailPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const [{ sessionId }, query] = await Promise.all([params, searchParams]);
+  if (!isUuid(sessionId)) {
+    notFound();
+  }
   const justFinished = query.finished === "1";
   const user = await getAuthUser();
   const [detail, prs, previous] = await Promise.all([

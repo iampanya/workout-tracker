@@ -7,6 +7,12 @@ export function isMuscleGroup(value: unknown): value is MuscleGroup {
   return typeof value === "string" && (MUSCLE_GROUPS as readonly string[]).includes(value);
 }
 
+// Route ids are uuids; anything else would make Postgres reject the uuid cast (a 500), so pages
+// check this first and answer 404 like for a missing row.
+export function isUuid(value: string): boolean {
+  return z.string().uuid().safeParse(value).success;
+}
+
 // Schema messages that reach the UI (via react-hook-form) are keys into the `validation`
 // message namespace, not display text — see i18n/useValidationMessage.ts.
 export const VALIDATION_KEYS = ["nameRequired", "nameTooLong", "notesTooLong"] as const;

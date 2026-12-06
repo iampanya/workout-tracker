@@ -7,6 +7,7 @@ import { deps } from "@/lib/composition";
 import { getTodayString } from "@/lib/date";
 import type { ExerciseHistorySet } from "@/lib/exercises/model";
 import { getExerciseProgressView } from "@/lib/exercises/use-cases";
+import { isUuid } from "@/lib/validation";
 import { aggregateSessionSeries } from "@/lib/progress";
 import { estimateOneRepMax } from "@/lib/pr";
 import { formatRelativeDate } from "@/lib/format/dates";
@@ -42,6 +43,9 @@ export default async function ExerciseProgressPage({
   params: Promise<{ exerciseId: string }>;
 }) {
   const { exerciseId } = await params;
+  if (!isUuid(exerciseId)) {
+    notFound();
+  }
   const userId = (await getAuthUser())!.id;
 
   // null for another user's custom exercise or an unknown id → 404.

@@ -6,6 +6,7 @@ import {
   startSessionSchema,
   logSetSchema,
   isMuscleGroup,
+  isUuid,
   isValidationKey,
   updateWeightStepSchema,
 } from "./validation";
@@ -130,5 +131,14 @@ describe("updateWeightStepSchema", () => {
     for (const weightStepKg of [0, -1, 50.01, 1.234, Number.NaN]) {
       expect(updateWeightStepSchema.safeParse({ weightStepKg }).success).toBe(false);
     }
+  });
+});
+
+describe("isUuid", () => {
+  it("accepts a uuid and rejects anything else a route could receive", () => {
+    expect(isUuid("876112f4-f377-449c-86ec-8cc3a616e526")).toBe(true);
+    expect(isUuid("not-a-uuid")).toBe(false);
+    expect(isUuid("")).toBe(false);
+    expect(isUuid("876112f4-f377-449c-86ec-8cc3a616e52")).toBe(false);
   });
 });

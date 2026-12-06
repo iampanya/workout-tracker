@@ -5,6 +5,7 @@ import { deps } from "@/lib/composition";
 import { getLoggingView } from "@/lib/sessions/use-cases";
 import { sessionDisplayName } from "@/lib/sessions/history";
 import { formatShortDate } from "@/lib/format/dates";
+import { isUuid } from "@/lib/validation";
 import { QueryProvider } from "./QueryProvider";
 import { LoggingClient } from "./LoggingClient";
 
@@ -14,6 +15,9 @@ export default async function LogSessionPage({
   params: Promise<{ sessionId: string }>;
 }) {
   const { sessionId } = await params;
+  if (!isUuid(sessionId)) {
+    notFound();
+  }
   const userId = (await getAuthUser())!.id;
 
   // Scoped to the caller: another user's session (or an unknown id) comes back null → 404.
