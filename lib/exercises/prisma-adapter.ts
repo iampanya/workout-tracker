@@ -135,7 +135,7 @@ export function makeTrainingLog(db: PrismaClient): TrainingLog {
     async pr(userId, exerciseId) {
       const rows = await db.$queryRaw<{ pr_weight_kg: string | number; pr_reps: number }[]>(Prisma.sql`
         select pr_weight_kg, pr_reps from exercise_prs
-        where user_id::text = ${userId} and exercise_id::text = ${exerciseId}
+        where user_id = ${userId}::uuid and exercise_id = ${exerciseId}::uuid
         limit 1`);
       return rows.length > 0 ? { weightKg: Number(rows[0].pr_weight_kg), reps: rows[0].pr_reps } : null;
     },
@@ -144,12 +144,12 @@ export function makeTrainingLog(db: PrismaClient): TrainingLog {
       const [prs, lastDone] = await Promise.all([
         db.$queryRaw<{ exercise_id: string; pr_weight_kg: string | number; pr_reps: number }[]>(Prisma.sql`
           select exercise_id::text as exercise_id, pr_weight_kg, pr_reps from exercise_prs
-          where user_id::text = ${userId}`),
+          where user_id = ${userId}::uuid`),
         db.$queryRaw<{ exercise_id: string; last_date: Date }[]>(Prisma.sql`
           select se.exercise_id::text as exercise_id, max(s.session_date) as last_date
           from session_exercises se
           join sessions s on s.id = se.session_id
-          where se.user_id::text = ${userId} and s.user_id::text = ${userId}
+          where se.user_id = ${userId}::uuid and s.user_id = ${userId}::uuid
             and s.completed_at is not null
           group by se.exercise_id`),
       ]);
@@ -174,7 +174,7 @@ export function makeTrainingLog(db: PrismaClient): TrainingLog {
         from session_exercises se
         join sessions s on s.id = se.session_id
         join exercises e on e.id = se.exercise_id
-        where se.user_id::text = ${userId} and s.user_id::text = ${userId}
+        where se.user_id = ${userId}::uuid and s.user_id = ${userId}::uuid
           and s.completed_at is not null and not e.is_archived
         group by se.exercise_id
         order by max(s.session_date) desc, max(s.completed_at) desc
