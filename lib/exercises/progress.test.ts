@@ -3,7 +3,7 @@ import { describe, it, expect, beforeAll } from "vitest";
 import { createTestUser } from "@/lib/test-helpers";
 import { prisma } from "@/lib/db";
 import { createCustomExerciseForUser } from "@/lib/exercises/service";
-import { startSessionForUser, addExerciseToSessionForUser, logSetForUser } from "@/lib/sessions/service";
+import { startSessionForUser, addExerciseToSessionForUser, logSetForUser } from "@/lib/sessions/testing/db-fixtures";
 import { getExerciseHistory, getExercisePr } from "./progress";
 
 describe("exercise progress", () => {

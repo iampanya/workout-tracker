@@ -1,5 +1,6 @@
-// Strangler wrappers (refactor phase 2): the old service API, now parse + use case over the
-// Prisma adapter. Removed once every caller uses lib/sessions/use-cases.ts via lib/composition.
+// DB test fixtures: the pre-refactor `*ForUser(db, userId, input)` API, as parse + use case over
+// the Prisma adapter. Tests of other domains seed sessions/sets through these; app code never
+// imports this module — it uses lib/sessions/use-cases.ts with deps from lib/composition.
 import type { PrismaClient } from "@prisma/client";
 import {
   startSessionSchema,
@@ -8,17 +9,12 @@ import {
   updateSessionNotesSchema,
 } from "@/lib/validation";
 import type { PrRecord } from "@/lib/pr";
-import type { LastSession } from "./last-session";
-import type { SessionExercise as SessionExerciseEntity, SessionPr as SessionPrEntity, SetEntry, WorkoutSession } from "./model";
-import { makeSessionDeps } from "./prisma-adapter";
-import * as uc from "./use-cases";
+import type { LastSession } from "../last-session";
+import type { SessionExercise, SessionPr, WorkoutSession } from "../model";
+import { makeSessionDeps } from "../prisma-adapter";
+import * as uc from "../use-cases";
 
-export type Session = WorkoutSession;
-export type SessionExercise = SessionExerciseEntity;
-export type SetRow = SetEntry;
-export type SessionPr = SessionPrEntity;
-
-export async function startSessionForUser(db: PrismaClient, userId: string, input: unknown): Promise<Session> {
+export async function startSessionForUser(db: PrismaClient, userId: string, input: unknown): Promise<WorkoutSession> {
   return uc.startSession(makeSessionDeps(db), userId, startSessionSchema.parse(input));
 }
 
@@ -78,4 +74,17 @@ export async function updateSessionNotesForUser(db: PrismaClient, userId: string
 
 export async function getSessionPrs(db: PrismaClient, userId: string, sessionId: string): Promise<SessionPr[]> {
   return uc.getSessionPrs(makeSessionDeps(db), userId, sessionId);
+}
+
+export function getLoggingView(db: PrismaClient, userId: string, sessionId: string) {
+  return uc.getLoggingView(makeSessionDeps(db), userId, sessionId);
+}
+
+export function addExerciseToSessionWithContext(
+  db: PrismaClient,
+  userId: string,
+  sessionId: string,
+  exerciseId: string
+) {
+  return uc.addExerciseWithContext(makeSessionDeps(db), userId, sessionId, exerciseId);
 }

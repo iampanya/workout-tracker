@@ -15,7 +15,8 @@ import {
 import { getAuthUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { getSessionDetail, getPreviousRoutineSession, sessionDisplayName } from "@/lib/sessions/history";
-import { getSessionPrs } from "@/lib/sessions/service";
+import { deps } from "@/lib/composition";
+import { getSessionPrs } from "@/lib/sessions/use-cases";
 import { formatPr } from "@/lib/pr";
 import { computeSessionSummary, topWorkingSet, workingSetNumbers, countSets, sessionDurationMinutes, splitDuration } from "@/lib/sessions/summary";
 import { formatSessionDate } from "@/lib/format/dates";
@@ -71,7 +72,7 @@ export default async function SessionDetailPage({
   const user = await getAuthUser();
   const [detail, prs, previous] = await Promise.all([
     getSessionDetail(prisma, user!.id, sessionId),
-    getSessionPrs(prisma, user!.id, sessionId),
+    getSessionPrs(deps.sessions, user!.id, sessionId),
     getPreviousRoutineSession(prisma, user!.id, sessionId),
   ]);
   if (!detail) {

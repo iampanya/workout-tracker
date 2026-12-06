@@ -10,7 +10,7 @@ import {
   logSetForUser,
   removeExerciseFromSessionForUser,
   startSessionForUser,
-} from "@/lib/sessions/service";
+} from "@/lib/sessions/testing/db-fixtures";
 import { getInsights } from "./service";
 
 const TODAY = "2026-11-04"; // window starts 2026-09-14, 28-day volume from 2026-10-08

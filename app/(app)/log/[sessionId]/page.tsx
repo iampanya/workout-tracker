@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { getAuthUser } from "@/lib/session";
-import { prisma } from "@/lib/db";
-import { getLoggingView } from "@/lib/sessions/logging";
+import { deps } from "@/lib/composition";
+import { getLoggingView } from "@/lib/sessions/use-cases";
 import { sessionDisplayName } from "@/lib/sessions/history";
 import { formatShortDate } from "@/lib/format/dates";
 import { QueryProvider } from "./QueryProvider";
@@ -17,7 +17,7 @@ export default async function LogSessionPage({
   const userId = (await getAuthUser())!.id;
 
   // Scoped to the caller: another user's session (or an unknown id) comes back null → 404.
-  const view = await getLoggingView(prisma, userId, sessionId);
+  const view = await getLoggingView(deps.sessions, userId, sessionId);
   if (!view) {
     notFound();
   }

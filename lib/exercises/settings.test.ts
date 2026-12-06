@@ -8,7 +8,7 @@ import {
   addExerciseToSessionForUser,
   logSetForUser,
   finishSessionForUser,
-} from "@/lib/sessions/service";
+} from "@/lib/sessions/testing/db-fixtures";
 import { getWeightSteps, setWeightStepForUser } from "./settings";
 
 // One session of `exerciseId` with the given working (and warmup) weights; completed unless told not.

@@ -8,7 +8,7 @@ import {
   finishSessionForUser,
   logSetForUser,
   startSessionForUser,
-} from "@/lib/sessions/service";
+} from "@/lib/sessions/testing/db-fixtures";
 import {
   BodyImportError,
   BodyManualError,

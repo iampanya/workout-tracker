@@ -2,7 +2,10 @@ import { Prisma, type PrismaClient, type sessions } from "@prisma/client";
 import { addDays, getTodayString, getWeekStart, getWeekEnd, toDateOnlyString } from "@/lib/date";
 import type { PrRecord } from "@/lib/pr";
 import { type CompletedSession, toCompletedSession } from "@/lib/sessions/serialize";
-import { getSessionPrs, type SessionPr } from "@/lib/sessions/service";
+import type { SessionPr } from "@/lib/sessions/model";
+// Until the read side moves behind ports (phase 6), the dashboard builds sessions deps itself.
+import { makeSessionDeps } from "@/lib/sessions/prisma-adapter";
+import { getSessionPrs } from "@/lib/sessions/use-cases";
 import { computeStreakDays } from "./streak";
 
 export type { SessionPr };
@@ -126,5 +129,5 @@ export async function listPrsFromLastCompletedSession(
     select: { id: true },
   });
   if (!lastSession) return [];
-  return getSessionPrs(db, userId, lastSession.id);
+  return getSessionPrs(makeSessionDeps(db), userId, lastSession.id);
 }

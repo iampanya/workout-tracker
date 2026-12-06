@@ -8,7 +8,7 @@ import {
   addExerciseToSessionForUser,
   logSetForUser,
   finishSessionForUser,
-} from "@/lib/sessions/service";
+} from "@/lib/sessions/testing/db-fixtures";
 import { listCompletedSessions, getSessionDetail, getPreviousRoutineSession } from "./history";
 import { createRoutineForUser, addExerciseToRoutineForUser } from "@/lib/routines/service";
 

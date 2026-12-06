@@ -1,23 +1,31 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { prisma } from "@/lib/db";
 import { requireUserId } from "@/lib/session";
-import { addExerciseToSessionWithContext } from "@/lib/sessions/logging";
+import { deps } from "@/lib/composition";
 import {
-  startSessionForUser,
-  removeExerciseFromSessionForUser,
-  logSetForUser,
-  updateSetForUser,
-  deleteSetForUser,
-  finishSessionForUser,
-  discardSessionForUser,
-  updateSessionNotesForUser,
-} from "@/lib/sessions/service";
+  logSetSchema,
+  startSessionSchema,
+  updateSessionNotesSchema,
+  updateSetSchema,
+} from "@/lib/validation";
+import {
+  addExerciseWithContext,
+  deleteSet as deleteSetUseCase,
+  discardSession as discardSessionUseCase,
+  finishSession as finishSessionUseCase,
+  logSet as logSetUseCase,
+  removeExercise,
+  startSession as startSessionUseCase,
+  updateNotes,
+  updateSet as updateSetUseCase,
+} from "@/lib/sessions/use-cases";
+
+// Controllers: authenticate, parse the input, run the use case, refresh what changed.
 
 export async function startSession(input: unknown) {
   const userId = await requireUserId();
-  const session = await startSessionForUser(prisma, userId, input);
+  const session = await startSessionUseCase(deps.sessions, userId, startSessionSchema.parse(input));
   // The (app) layout reads the in-progress session for the Resume links, so refresh it too.
   revalidatePath("/", "layout");
   revalidatePath("/dashboard");
@@ -26,38 +34,38 @@ export async function startSession(input: unknown) {
 
 export async function addExerciseToSession(sessionId: string, exerciseId: string) {
   const userId = await requireUserId();
-  return addExerciseToSessionWithContext(prisma, userId, sessionId, exerciseId);
+  return addExerciseWithContext(deps.sessions, userId, sessionId, exerciseId);
 }
 
 export async function removeExerciseFromSession(sessionExerciseId: string) {
   const userId = await requireUserId();
-  await removeExerciseFromSessionForUser(prisma, userId, sessionExerciseId);
+  await removeExercise(deps.sessions, userId, sessionExerciseId);
 }
 
 export async function logSet(input: unknown) {
   const userId = await requireUserId();
-  return logSetForUser(prisma, userId, input);
+  return logSetUseCase(deps.sessions, userId, logSetSchema.parse(input));
 }
 
 export async function updateSet(setId: string, input: unknown) {
   const userId = await requireUserId();
-  return updateSetForUser(prisma, userId, setId, input);
+  return updateSetUseCase(deps.sessions, userId, setId, updateSetSchema.parse(input));
 }
 
 export async function deleteSet(setId: string) {
   const userId = await requireUserId();
-  await deleteSetForUser(prisma, userId, setId);
+  await deleteSetUseCase(deps.sessions, userId, setId);
 }
 
 export async function updateSessionNotes(sessionId: string, notes: string) {
   const userId = await requireUserId();
-  await updateSessionNotesForUser(prisma, userId, sessionId, { notes });
+  await updateNotes(deps.sessions, userId, sessionId, updateSessionNotesSchema.parse({ notes }));
   revalidatePath(`/history/${sessionId}`);
 }
 
 export async function finishSession(sessionId: string) {
   const userId = await requireUserId();
-  await finishSessionForUser(prisma, userId, sessionId);
+  await finishSessionUseCase(deps.sessions, userId, sessionId);
   // The (app) layout reads the in-progress session for the Resume links, so refresh it too.
   revalidatePath("/", "layout");
   revalidatePath("/dashboard");
@@ -66,7 +74,7 @@ export async function finishSession(sessionId: string) {
 
 export async function discardSession(sessionId: string) {
   const userId = await requireUserId();
-  await discardSessionForUser(prisma, userId, sessionId);
+  await discardSessionUseCase(deps.sessions, userId, sessionId);
   // The (app) layout reads the in-progress session for the Resume links, so refresh it too.
   revalidatePath("/", "layout");
   revalidatePath("/dashboard");
@@ -75,7 +83,7 @@ export async function discardSession(sessionId: string) {
 // Deletes a completed workout from History (same cascade as discard).
 export async function deleteCompletedSession(sessionId: string) {
   const userId = await requireUserId();
-  await discardSessionForUser(prisma, userId, sessionId);
+  await discardSessionUseCase(deps.sessions, userId, sessionId);
   revalidatePath("/history");
   revalidatePath("/dashboard");
 }
