@@ -2,7 +2,7 @@
 // to model types (weight_kg Decimal → number, @db.Date → YYYY-MM-DD) and scopes every method to
 // the caller's user_id — isolation lives here, not in RLS.
 
-import { Prisma, type PrismaClient, type sets } from "@prisma/client";
+import { Prisma, type PrismaClient, type sessions, type sets } from "@prisma/client";
 import { toDateOnlyString } from "@/lib/date";
 import type { PrRecord } from "@/lib/pr";
 import { isBetterSet } from "@/lib/pr";
@@ -16,9 +16,8 @@ import {
 import { makeRoutineDeps } from "@/lib/routines/prisma-adapter";
 import { getRoutineExercises, getRoutineTargets } from "@/lib/routines/use-cases";
 import type { LastSession } from "./last-session";
-import { toCompletedSession } from "./serialize";
 import { sessionDurationMinutes } from "./summary";
-import type { SessionPr, SetEntry } from "./model";
+import type { CompletedSession, SessionPr, SetEntry } from "./model";
 import type {
   ExerciseCatalog,
   LoggingReader,
@@ -33,6 +32,21 @@ import type {
 
 function toSetEntry(s: sets): SetEntry {
   return { ...s, weight_kg: Number(s.weight_kg) };
+}
+
+// A session row as the string-dated CompletedSession the UI consumes (session_date YYYY-MM-DD,
+// timestamps ISO) — one mapper for history and the in-progress list.
+function toCompletedSession(s: sessions): CompletedSession {
+  return {
+    id: s.id,
+    user_id: s.user_id,
+    routine_id: s.routine_id,
+    name: s.name,
+    session_date: toDateOnlyString(s.session_date),
+    started_at: s.started_at.toISOString(),
+    completed_at: s.completed_at ? s.completed_at.toISOString() : null,
+    notes: s.notes,
+  };
 }
 
 export function makeSessionRepository(db: PrismaClient): SessionRepository {

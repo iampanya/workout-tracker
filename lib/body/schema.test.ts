@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { sampleScan } from "./fixtures";
+import { sampleScan } from "./testing/fixtures";
 import {
   SCAN_METRIC_KEYS,
   bodyGoalsInputSchema,

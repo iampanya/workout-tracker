@@ -1,4 +1,4 @@
-import type { BodyScanInput } from "./schema";
+import type { BodyScanInput } from "../schema";
 
 // A synthetic scan shaped like an arboleaf report (not a real person's numbers), for tests.
 export function sampleScan(overrides: Partial<BodyScanInput> = {}): BodyScanInput {

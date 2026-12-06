@@ -4,7 +4,7 @@
 // method is checked for per-user isolation, which is the adapter's job (there is no RLS).
 
 import { describe, it, expect } from "vitest";
-import { sampleScan } from "./fixtures";
+import { sampleScan } from "./testing/fixtures";
 import { deriveManualMetrics } from "./manual";
 import type { BodyDeps } from "./ports";
 

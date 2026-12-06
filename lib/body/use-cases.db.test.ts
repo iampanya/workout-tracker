@@ -2,7 +2,7 @@ import "dotenv/config";
 import { describe, it, expect } from "vitest";
 import { prisma } from "@/lib/db";
 import { createTestUser } from "@/lib/test-helpers";
-import { sampleScan } from "./fixtures";
+import { sampleScan } from "./testing/fixtures";
 import {
   addExerciseToSessionForUser,
   finishSessionForUser,

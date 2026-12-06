@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { randomUUID } from "node:crypto";
-import { sampleScan } from "./fixtures";
+import { sampleScan } from "./testing/fixtures";
 import { BODY_ERRORS, FUTURE_SLACK_MS } from "./model";
 import { makeFakeBodyDeps } from "./testing/fake";
 import {
