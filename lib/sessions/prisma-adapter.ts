@@ -173,11 +173,12 @@ type BestSetRow = { exercise_id: string; weight_kg: string | number; reps: numbe
 
 export function makeTrainingHistory(db: PrismaClient): TrainingHistory {
   return {
-    // exercise_prs is a view (not a Prisma model), so it's read with raw SQL.
+    // exercise_prs is a view (not a Prisma model), so it's read with raw SQL. Raw queries cast the
+    // parameter, not the column (`user_id = ${id}::uuid`), so Postgres can use the indexes.
     async priorPr(userId, exerciseId) {
       const rows = await db.$queryRaw<{ pr_weight_kg: string | number; pr_reps: number }[]>`
         select pr_weight_kg, pr_reps from exercise_prs
-        where user_id::text = ${userId} and exercise_id::text = ${exerciseId}
+        where user_id = ${userId}::uuid and exercise_id = ${exerciseId}::uuid
         limit 1`;
       return rows.length > 0
         ? { weightKg: Number(rows[0].pr_weight_kg), reps: rows[0].pr_reps }
@@ -189,8 +190,8 @@ export function makeTrainingHistory(db: PrismaClient): TrainingHistory {
       const rows = await db.$queryRaw<
         { exercise_id: string; pr_weight_kg: string | number; pr_reps: number }[]
       >(Prisma.sql`
-        select exercise_id, pr_weight_kg, pr_reps from exercise_prs
-        where user_id::text = ${userId} and exercise_id::text IN (${Prisma.join(exerciseIds)})`);
+        select exercise_id::text as exercise_id, pr_weight_kg, pr_reps from exercise_prs
+        where user_id = ${userId}::uuid and exercise_id = any(${exerciseIds}::uuid[])`);
       return Object.fromEntries(
         rows
           .filter((row) => row.exercise_id !== null && row.pr_weight_kg !== null)
@@ -272,7 +273,7 @@ export function makeTrainingHistory(db: PrismaClient): TrainingHistory {
         select distinct on (st.exercise_id) st.exercise_id::text as exercise_id, st.weight_kg, st.reps
         from sets st
         join session_exercises se on se.id = st.session_exercise_id
-        where st.user_id::text = ${userId} and se.session_id::text = ${sessionId}
+        where st.user_id = ${userId}::uuid and se.session_id = ${sessionId}::uuid
           and not st.is_warmup
         order by st.exercise_id, st.weight_kg desc, st.reps desc`);
       if (sessionBest.length === 0) return [];
@@ -284,9 +285,9 @@ export function makeTrainingHistory(db: PrismaClient): TrainingHistory {
           from sets st
           join session_exercises se on se.id = st.session_exercise_id
           join sessions s on s.id = se.session_id
-          where st.user_id::text = ${userId} and s.user_id::text = ${userId}
-            and st.exercise_id::text in (${Prisma.join(exerciseIds)})
-            and s.id::text <> ${sessionId} and s.started_at < ${session.started_at}
+          where st.user_id = ${userId}::uuid and s.user_id = ${userId}::uuid
+            and st.exercise_id = any(${exerciseIds}::uuid[])
+            and s.id <> ${sessionId}::uuid and s.started_at < ${session.started_at}
             and not st.is_warmup
           order by st.exercise_id, st.weight_kg desc, st.reps desc`),
         db.exercises.findMany({
