@@ -2,11 +2,12 @@
 // every method to the caller's user_id — isolation lives here, not in RLS.
 
 import type { PrismaClient } from "@prisma/client";
+import { makeExerciseDeps } from "@/lib/exercises/prisma-adapter";
 import {
   getVisibleExercise,
   listExercises,
   listRecentExerciseIds,
-} from "@/lib/exercises/service";
+} from "@/lib/exercises/use-cases";
 import { toRepRange } from "./rep-range";
 import { toListItem } from "./model";
 import type { ExerciseCatalog, RoutineDeps, RoutineRepository } from "./ports";
@@ -141,11 +142,12 @@ export function makeRoutineRepository(db: PrismaClient): RoutineRepository {
 }
 
 export function makeExerciseCatalog(db: PrismaClient): ExerciseCatalog {
+  const exercises = makeExerciseDeps(db);
   return {
     isVisible: async (userId, exerciseId) =>
-      (await getVisibleExercise(db, userId, exerciseId)) !== null,
-    list: (userId) => listExercises(db, userId),
-    recentIds: (userId) => listRecentExerciseIds(db, userId),
+      (await getVisibleExercise(exercises, userId, exerciseId)) !== null,
+    list: (userId) => listExercises(exercises, userId),
+    recentIds: (userId) => listRecentExerciseIds(exercises, userId),
   };
 }
 

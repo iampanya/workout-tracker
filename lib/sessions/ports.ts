@@ -92,8 +92,8 @@ export type CatalogExercise = {
   is_preset: boolean;
 };
 
-// Owned by other domains. The sessions adapter implements them by delegating: RoutineTemplates to
-// the routines use cases, the exercise ports to lib/exercises until phase 4 gives it an adapter.
+// Owned by other domains: the sessions adapter implements them by delegating to the routines and
+// exercises use cases.
 export interface ExerciseCatalog {
   // Presets plus the caller's own exercises.
   isVisible(userId: string, exerciseId: string): Promise<boolean>;

@@ -57,8 +57,8 @@ export type CatalogExercise = {
   is_preset: boolean;
 };
 
-// Owned by the exercises domain, which hasn't moved yet: the routines adapter implements it by
-// delegating to lib/exercises/service.ts until phase 4.
+// Owned by the exercises domain: the routines adapter implements it by delegating to the
+// exercises use cases.
 export interface ExerciseCatalog {
   // Presets plus the caller's own exercises.
   isVisible(userId: string, exerciseId: string): Promise<boolean>;

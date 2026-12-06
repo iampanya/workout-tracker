@@ -6,8 +6,13 @@ import { Prisma, type PrismaClient, type sets } from "@prisma/client";
 import { toDateOnlyString } from "@/lib/date";
 import type { PrRecord } from "@/lib/pr";
 import { isBetterSet } from "@/lib/pr";
-import { getVisibleExercise, listExercises, listRecentExerciseIds } from "@/lib/exercises/service";
-import { getWeightSteps } from "@/lib/exercises/settings";
+import { makeExerciseDeps } from "@/lib/exercises/prisma-adapter";
+import {
+  getVisibleExercise,
+  getWeightSteps,
+  listExercises,
+  listRecentExerciseIds,
+} from "@/lib/exercises/use-cases";
 import { makeRoutineDeps } from "@/lib/routines/prisma-adapter";
 import { getRoutineExercises, getRoutineTargets } from "@/lib/routines/use-cases";
 import type { LastSession } from "./last-session";
@@ -357,11 +362,12 @@ export function makeLoggingReader(db: PrismaClient): LoggingReader {
 
 // Temporary bridges to domains that haven't moved behind ports yet (phases 3–4 replace these).
 export function makeExerciseCatalog(db: PrismaClient): ExerciseCatalog {
+  const exercises = makeExerciseDeps(db);
   return {
     isVisible: async (userId, exerciseId) =>
-      (await getVisibleExercise(db, userId, exerciseId)) !== null,
-    list: (userId) => listExercises(db, userId),
-    recentIds: (userId) => listRecentExerciseIds(db, userId),
+      (await getVisibleExercise(exercises, userId, exerciseId)) !== null,
+    list: (userId) => listExercises(exercises, userId),
+    recentIds: (userId) => listRecentExerciseIds(exercises, userId),
   };
 }
 
@@ -377,7 +383,8 @@ export function makeRoutineTemplates(db: PrismaClient): RoutineTemplates {
 }
 
 export function makeWeightStepReader(db: PrismaClient): WeightStepReader {
-  return { forExercises: (userId, exerciseIds) => getWeightSteps(db, userId, exerciseIds) };
+  const exercises = makeExerciseDeps(db);
+  return { forExercises: (userId, exerciseIds) => getWeightSteps(exercises, userId, exerciseIds) };
 }
 
 export function makeSessionDeps(db: PrismaClient): SessionDeps {

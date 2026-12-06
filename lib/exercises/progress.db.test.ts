@@ -2,9 +2,8 @@ import "dotenv/config";
 import { describe, it, expect, beforeAll } from "vitest";
 import { createTestUser } from "@/lib/test-helpers";
 import { prisma } from "@/lib/db";
-import { createCustomExerciseForUser } from "@/lib/exercises/service";
 import { startSessionForUser, addExerciseToSessionForUser, logSetForUser } from "@/lib/sessions/testing/db-fixtures";
-import { getExerciseHistory, getExercisePr } from "./progress";
+import { createCustomExerciseForUser, getExerciseHistory, getExercisePr } from "./testing/db-fixtures";
 
 describe("exercise progress", () => {
   let userId: string;

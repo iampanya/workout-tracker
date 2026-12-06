@@ -2,14 +2,13 @@ import "dotenv/config";
 import { describe, it, expect } from "vitest";
 import { createTestUser } from "@/lib/test-helpers";
 import { prisma } from "@/lib/db";
-import { createCustomExerciseForUser } from "./service";
 import {
   startSessionForUser,
   addExerciseToSessionForUser,
   logSetForUser,
   finishSessionForUser,
 } from "@/lib/sessions/testing/db-fixtures";
-import { getWeightSteps, setWeightStepForUser } from "./settings";
+import { createCustomExerciseForUser, getWeightSteps, setWeightStepForUser } from "./testing/db-fixtures";
 
 // One session of `exerciseId` with the given working (and warmup) weights; completed unless told not.
 async function logSession(

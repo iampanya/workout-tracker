@@ -9,7 +9,7 @@ import {
   listExerciseStats,
   listRecentExerciseIds,
   getVisibleExercise,
-} from "./service";
+} from "./testing/db-fixtures";
 import {
   startSessionForUser,
   addExerciseToSessionForUser,

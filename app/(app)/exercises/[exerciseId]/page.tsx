@@ -3,19 +3,13 @@ import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ChartLine, Trophy } from "@phosphor-icons/react/ssr";
 import { getAuthUser } from "@/lib/session";
-import { prisma } from "@/lib/db";
+import { deps } from "@/lib/composition";
 import { getTodayString } from "@/lib/date";
-import {
-  getExerciseHistory,
-  getExercisePr,
-  type ExerciseHistorySet,
-} from "@/lib/exercises/progress";
+import type { ExerciseHistorySet } from "@/lib/exercises/model";
+import { getExerciseProgressView } from "@/lib/exercises/use-cases";
 import { aggregateSessionSeries } from "@/lib/progress";
 import { estimateOneRepMax } from "@/lib/pr";
 import { formatRelativeDate } from "@/lib/format/dates";
-import { getWeightSteps } from "@/lib/exercises/settings";
-import { getVisibleExercise } from "@/lib/exercises/service";
-import { defaultWeightStep } from "@/lib/insights/progression";
 import { muscleLabel } from "@/components/ui/muscle";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -50,18 +44,12 @@ export default async function ExerciseProgressPage({
   const { exerciseId } = await params;
   const userId = (await getAuthUser())!.id;
 
-  // Independent reads, run in parallel. The exercise lookup is scoped to presets + the user's
-  // own (replaces RLS), so another user's custom exercise resolves to null.
-  const [exercise, history, pr, weightSteps] = await Promise.all([
-    getVisibleExercise(prisma, userId, exerciseId),
-    getExerciseHistory(prisma, userId, exerciseId),
-    getExercisePr(prisma, userId, exerciseId),
-    getWeightSteps(prisma, userId, [exerciseId]),
-  ]);
-  if (!exercise) {
+  // null for another user's custom exercise or an unknown id → 404.
+  const view = await getExerciseProgressView(deps.exercises, userId, exerciseId);
+  if (!view) {
     notFound();
   }
-  const weightStep = weightSteps[exerciseId] ?? defaultWeightStep(exercise.muscle_group);
+  const { exercise, history, pr, weightStep } = view;
   const series = aggregateSessionSeries(history.filter((s) => !s.is_warmup));
   const bestE1rm = series.reduce((best, point) => Math.max(best, point.e1rm), 0);
   const sessions = groupBySession(history);

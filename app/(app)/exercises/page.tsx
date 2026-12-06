@@ -1,8 +1,8 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { getAuthUser } from "@/lib/session";
-import { prisma } from "@/lib/db";
+import { deps } from "@/lib/composition";
 import { getTodayString } from "@/lib/date";
-import { listExercises, listExerciseStats } from "@/lib/exercises/service";
+import { listExercises, listExerciseStats } from "@/lib/exercises/use-cases";
 import { formatRelativeDate } from "@/lib/format/dates";
 import { ExerciseList } from "./ExerciseList";
 import { NewExerciseHeader } from "./NewExercise";
@@ -13,8 +13,8 @@ export default async function ExercisesPage() {
   const tc = await getTranslations("common");
   const locale = await getLocale();
   const [exercises, stats] = await Promise.all([
-    listExercises(prisma, user!.id),
-    listExerciseStats(prisma, user!.id),
+    listExercises(deps.exercises, user!.id),
+    listExerciseStats(deps.exercises, user!.id),
   ]);
 
   // Formatted here, not in the client component: Node's and the browser's ICU/CLDR disagree on

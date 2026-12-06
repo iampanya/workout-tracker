@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { CaretRight, MagnifyingGlass, Trophy } from "@phosphor-icons/react/ssr";
-import type { ExerciseStats } from "@/lib/exercises/service";
+import type { ExerciseStats } from "@/lib/exercises/model";
 import { formatPr } from "@/lib/pr";
 import { Badge } from "@/components/ui/Badge";
 import { muscleLabel, muscleTone } from "@/components/ui/muscle";

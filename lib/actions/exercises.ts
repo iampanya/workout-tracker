@@ -1,27 +1,32 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { prisma } from "@/lib/db";
 import { requireUserId } from "@/lib/session";
-import { createCustomExerciseForUser, archiveExerciseForUser } from "@/lib/exercises/service";
-import { setWeightStepForUser } from "@/lib/exercises/settings";
+import { deps } from "@/lib/composition";
+import { createExerciseSchema, updateWeightStepSchema } from "@/lib/validation";
+import {
+  archiveExercise as archiveExerciseUseCase,
+  createCustomExercise as createCustomExerciseUseCase,
+  setWeightStep,
+} from "@/lib/exercises/use-cases";
 
 export async function createCustomExercise(input: unknown) {
   const userId = await requireUserId();
-  const result = await createCustomExerciseForUser(prisma, userId, input);
+  const result = await createCustomExerciseUseCase(deps.exercises, userId, createExerciseSchema.parse(input));
   revalidatePath("/exercises");
   return result;
 }
 
 export async function archiveExercise(exerciseId: string) {
   const userId = await requireUserId();
-  await archiveExerciseForUser(prisma, userId, exerciseId);
+  await archiveExerciseUseCase(deps.exercises, userId, exerciseId);
   revalidatePath("/exercises");
 }
 
 export async function setExerciseWeightStep(exerciseId: string, weightStepKg: number | null) {
   const userId = await requireUserId();
-  const step = await setWeightStepForUser(prisma, userId, exerciseId, { weightStepKg });
+  const cmd = updateWeightStepSchema.parse({ weightStepKg });
+  const step = await setWeightStep(deps.exercises, userId, exerciseId, cmd);
   revalidatePath(`/exercises/${exerciseId}`);
   return step;
 }
