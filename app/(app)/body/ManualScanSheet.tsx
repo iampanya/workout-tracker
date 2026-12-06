@@ -12,7 +12,7 @@ import { saveManualBodyScan } from "@/lib/actions/body";
 import { fromZonedDateTimeInput, toZonedDateTimeInput } from "@/lib/date";
 import { MANUAL_MAIN_KEYS, MANUAL_MORE_KEYS } from "@/lib/body/manual";
 import { METRIC_UNITS } from "@/lib/body/metrics";
-import type { BodyScan } from "@/lib/body/service";
+import type { BodyScan } from "@/lib/body/model";
 
 type ManualKey = (typeof MANUAL_MAIN_KEYS)[number] | (typeof MANUAL_MORE_KEYS)[number];
 type Draft = { measuredAt: string; values: Partial<Record<ManualKey, string>> };

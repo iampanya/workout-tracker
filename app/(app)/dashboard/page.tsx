@@ -3,6 +3,7 @@ import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { Play, Trophy, Fire, CalendarCheck, Barbell, CaretRight } from "@phosphor-icons/react/ssr";
 import { getAuthUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
+import { deps } from "@/lib/composition";
 import { getTodayString, getWeekStart } from "@/lib/date";
 import { getInProgressSessions } from "@/lib/dashboard/current";
 import {
@@ -10,7 +11,7 @@ import {
   getOverviewStats,
   listTopPrs,
 } from "@/lib/dashboard/service";
-import { getLatestBodySummary, listBodyGoals } from "@/lib/body/service";
+import { getLatestBodySummary, listBodyGoals } from "@/lib/body/use-cases";
 import { getInsights } from "@/lib/insights/service";
 import { listCompletedSessions, sessionDisplayName } from "@/lib/sessions/history";
 import { splitDuration } from "@/lib/sessions/summary";
@@ -36,8 +37,8 @@ export default async function DashboardPage() {
       getOverviewStats(prisma, user!.id, today),
       listTopPrs(prisma, user!.id, MAX_PRS),
       listCompletedSessions(prisma, user!.id, { take: 5 }),
-      getLatestBodySummary(prisma, user!.id),
-      listBodyGoals(prisma, user!.id),
+      getLatestBodySummary(deps.body, user!.id),
+      listBodyGoals(deps.body, user!.id),
       getInsights(prisma, user!.id, today),
     ]);
   const [locale, tc, t, format] = await Promise.all([

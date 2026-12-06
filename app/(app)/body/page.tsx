@@ -2,9 +2,9 @@ import Link from "next/link";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { CaretRight, PersonSimple } from "@phosphor-icons/react/ssr";
 import { getAuthUser } from "@/lib/session";
-import { prisma } from "@/lib/db";
-import { addDays, getTodayString } from "@/lib/date";
-import { countWorkingSetsByMuscleGroup, listBodyGoals, listBodyScans } from "@/lib/body/service";
+import { deps } from "@/lib/composition";
+import { getTodayString } from "@/lib/date";
+import { getBodyOverview } from "@/lib/body/use-cases";
 import { suggestedGoalTargets } from "@/lib/body/metrics";
 import { formatRelativeDate } from "@/lib/format/dates";
 import { Card } from "@/components/ui/Card";
@@ -16,17 +16,10 @@ import { GoalsCard } from "./GoalsCard";
 import { TrendChart } from "./TrendChart";
 import { BalanceCard } from "./BalanceCard";
 
-// The balance card compares the latest scan with this many days of training (today inclusive).
-const BALANCE_WINDOW_DAYS = 28;
-
 export default async function BodyPage() {
   const user = await getAuthUser();
   const today = getTodayString();
-  const [scans, goals, setCounts] = await Promise.all([
-    listBodyScans(prisma, user!.id),
-    listBodyGoals(prisma, user!.id),
-    countWorkingSetsByMuscleGroup(prisma, user!.id, addDays(today, -(BALANCE_WINDOW_DAYS - 1)), today),
-  ]);
+  const { scans, goals, setCounts } = await getBodyOverview(deps.body, user!.id, today);
   const [locale, t, tc, format] = await Promise.all([
     getLocale(),
     getTranslations("body"),

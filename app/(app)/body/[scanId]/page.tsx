@@ -1,8 +1,9 @@
 import { notFound } from "next/navigation";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { getAuthUser } from "@/lib/session";
-import { prisma } from "@/lib/db";
-import { getBodyScan } from "@/lib/body/service";
+import { deps } from "@/lib/composition";
+import { isUuid } from "@/lib/validation";
+import { getBodyScan } from "@/lib/body/use-cases";
 import { METRIC_UNITS } from "@/lib/body/metrics";
 import { SCAN_METRIC_KEYS, SEGMENT_KEYS } from "@/lib/body/schema";
 import { formatSessionDate } from "@/lib/format/dates";
@@ -15,8 +16,9 @@ const WEIGHT_CONTROL_KEYS = ["normal_weight_kg", "weight_kg", "fat_kg", "muscle_
 
 export default async function BodyScanPage({ params }: { params: Promise<{ scanId: string }> }) {
   const { scanId } = await params;
+  if (!isUuid(scanId)) notFound();
   const user = await getAuthUser();
-  const scan = await getBodyScan(prisma, user!.id, scanId);
+  const scan = await getBodyScan(deps.body, user!.id, scanId);
   if (!scan) notFound();
 
   const [locale, t, format] = await Promise.all([getLocale(), getTranslations("body"), getFormatter()]);

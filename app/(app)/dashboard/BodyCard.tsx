@@ -4,7 +4,7 @@ import { CaretRight, PersonSimple } from "@phosphor-icons/react/ssr";
 import { Card } from "@/components/ui/Card";
 import { METRIC_UNITS, scanDelta } from "@/lib/body/metrics";
 import type { ScanMetricKey } from "@/lib/body/schema";
-import type { BodyGoal, BodySummary } from "@/lib/body/service";
+import type { BodyGoal, BodySummary } from "@/lib/body/model";
 import { formatRelativeDate } from "@/lib/format/dates";
 import { DeltaBadge } from "@/components/body/DeltaBadge";
 import { GoalProgress } from "@/components/body/GoalProgress";

@@ -1,18 +1,19 @@
-// Strangler wrappers (refactor phase 5): the old (db, userId, raw) API, now parsing input and
-// delegating to lib/body/use-cases.ts. Removed once every caller uses the use cases.
+// Test-only: the pre-refactor (db, userId, raw) body API, parsing input the way the server actions
+// do and delegating to the use cases with the Prisma adapter. DB tests seed and drive body scans
+// through these. Never import from app code — actions and pages use lib/body/use-cases.ts with
+// deps.body.
 
 import type { PrismaClient } from "@prisma/client";
-import { manualScanInputSchema } from "./manual";
-import { BODY_ERRORS, BodyManualError } from "./model";
-import { makeBodyDeps } from "./prisma-adapter";
-import { bodyGoalsInputSchema, parseBodyImport, type BodyImportErrorCode } from "./schema";
-import * as useCases from "./use-cases";
+import { manualScanInputSchema } from "../manual";
+import { BODY_ERRORS, BodyManualError } from "../model";
+import { makeBodyDeps } from "../prisma-adapter";
+import { bodyGoalsInputSchema, parseBodyImport, type BodyImportErrorCode } from "../schema";
+import * as useCases from "../use-cases";
 
-export type { BodyGoal, BodyManualErrorCode, BodyScan, BodySummary } from "./model";
-export { BodyManualError } from "./model";
+export type { BodyGoal, BodyManualErrorCode, BodyScan, BodySummary } from "../model";
+export { BodyManualError } from "../model";
 
-// A rejected import file. `code` is what the UI translates (errors.body.*); `message` stays
-// English for logs.
+// A rejected import file (the action returns parseBodyImport's code instead of throwing).
 export class BodyImportError extends Error {
   constructor(
     public readonly code: BodyImportErrorCode,

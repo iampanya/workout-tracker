@@ -21,7 +21,7 @@ import {
   listBodyScans,
   replaceBodyGoalsForUser,
   saveManualBodyScanForUser,
-} from "./service";
+} from "./testing/db-fixtures";
 
 const file = (...scans: unknown[]) => ({ version: 1, source: "arboleaf", scans });
 

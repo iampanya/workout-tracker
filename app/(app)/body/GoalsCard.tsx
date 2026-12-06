@@ -12,7 +12,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { saveBodyGoals } from "@/lib/actions/body";
 import { METRIC_UNITS } from "@/lib/body/metrics";
 import type { GoalMetric } from "@/lib/body/schema";
-import type { BodyGoal } from "@/lib/body/service";
+import type { BodyGoal } from "@/lib/body/model";
 import { GoalProgress } from "@/components/body/GoalProgress";
 
 type FatMetric = "body_fat_pct" | "body_fat_kg";
