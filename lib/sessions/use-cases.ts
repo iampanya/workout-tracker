@@ -20,6 +20,10 @@ import {
   nextPosition,
   nextSetNumber,
   normalizeNotes,
+  type CompletedSessionListItem,
+  type InProgressSession,
+  type PreviousSessionComparison,
+  type SessionDetail,
   type SessionExercise,
   type SessionPr,
   type SetEntry,
@@ -234,4 +238,39 @@ export async function getLoggingView(
     availableExercises,
     recentExerciseIds,
   };
+}
+
+// ---- Read side (history, dashboard, layout) ----
+
+export async function listInProgressSessions(
+  deps: Pick<SessionDeps, "readModel">,
+  userId: string
+): Promise<InProgressSession[]> {
+  return deps.readModel.inProgress(userId);
+}
+
+export async function listCompletedSessions(
+  deps: Pick<SessionDeps, "readModel">,
+  userId: string,
+  page: { take?: number; skip?: number } = {}
+): Promise<CompletedSessionListItem[]> {
+  return deps.readModel.completedList(userId, page);
+}
+
+export async function getSessionDetail(
+  deps: Pick<SessionDeps, "readModel">,
+  userId: string,
+  sessionId: string
+): Promise<SessionDetail> {
+  return deps.readModel.detail(userId, sessionId);
+}
+
+// The most recent earlier completed session of the same routine, so a finished workout can say
+// "+8% vs last Push Day". Null for freeform sessions or the routine's first run.
+export async function getPreviousRoutineSession(
+  deps: Pick<SessionDeps, "readModel">,
+  userId: string,
+  sessionId: string
+): Promise<PreviousSessionComparison | null> {
+  return deps.readModel.previousRoutineRun(userId, sessionId);
 }

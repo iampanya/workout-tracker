@@ -48,6 +48,10 @@ function bestWorkingSet(sets: SetEntry[]): PrRecord | null {
   return best;
 }
 
+function notModelled(): never {
+  throw new Error("Session read model is not modelled by the fake");
+}
+
 export function makeFakeSessionDeps(): FakeSessionDeps {
   const state: FakeSessionState = {
     sessions: [],
@@ -357,6 +361,14 @@ export function makeFakeSessionDeps(): FakeSessionDeps {
         const steps = state.weightSteps.get(userId) ?? {};
         return Object.fromEntries(exerciseIds.filter((id) => steps[id]).map((id) => [id, steps[id]]));
       },
+    },
+
+    // The read side is pure SQL, tested against the database only (read-model.db.test.ts).
+    readModel: {
+      inProgress: notModelled,
+      completedList: notModelled,
+      detail: notModelled,
+      previousRoutineRun: notModelled,
     },
 
     clock: {

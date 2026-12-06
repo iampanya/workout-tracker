@@ -7,7 +7,17 @@ import type { PrRecord } from "@/lib/pr";
 import type { WeightStep } from "@/lib/insights/progression";
 import type { RoutineTarget } from "@/lib/routines/model";
 import type { LastSession } from "./last-session";
-import type { SessionExercise, SessionPr, SetEntry, SetValues, WorkoutSession } from "./model";
+import type {
+  CompletedSessionListItem,
+  InProgressSession,
+  PreviousSessionComparison,
+  SessionDetail,
+  SessionExercise,
+  SessionPr,
+  SetEntry,
+  SetValues,
+  WorkoutSession,
+} from "./model";
 
 export type NewSession = { routineId: string | null; name: string | null; sessionDate: string };
 
@@ -85,6 +95,20 @@ export interface LoggingReader {
   sessionExercisesWithSets(userId: string, sessionId: string): Promise<LoggingSessionExercise[]>;
 }
 
+// Query side of history, the dashboard and the layout: returns the view shapes they render
+// directly (CQRS-lite). Pure SQL, so it is tested against the database only (read-model.db.test.ts).
+export interface SessionReadModel {
+  // The caller's unfinished sessions, newest first.
+  inProgress(userId: string): Promise<InProgressSession[]>;
+  // Completed sessions, newest session_date first (then newest completed_at), with list stats.
+  completedList(userId: string, page: { take?: number; skip?: number }): Promise<CompletedSessionListItem[]>;
+  // null when the session isn't the caller's.
+  detail(userId: string, sessionId: string): Promise<SessionDetail>;
+  // The latest earlier completed run of the session's routine, with its working-set volume; null
+  // for a freeform session, the routine's first run, or a session that isn't the caller's.
+  previousRoutineRun(userId: string, sessionId: string): Promise<PreviousSessionComparison | null>;
+}
+
 export type CatalogExercise = {
   id: string;
   name: string;
@@ -122,6 +146,7 @@ export type SessionDeps = {
   sets: SetRepository;
   history: TrainingHistory;
   logging: LoggingReader;
+  readModel: SessionReadModel;
   catalog: ExerciseCatalog;
   routines: RoutineTemplates;
   weightSteps: WeightStepReader;
