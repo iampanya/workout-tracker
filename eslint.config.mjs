@@ -2,82 +2,60 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
-// Layer boundaries for the clean-architecture refactor (docs/refactor-plan.md). A block is `warn`
-// until a phase makes the code it covers comply, then `error`.
+// Layer boundaries (docs/architecture.md; history in docs/refactor-plan.md). Every block errors.
 // Note: in flat config a later block's no-restricted-imports *replaces* an earlier one for files
-// both match, so a narrower block must repeat the wider block's patterns (see components/ui).
-// Severity is per rule id, which is why the pages' @/lib/db warning uses the typescript-eslint
-// variant of the rule.
+// both match, so a narrower block repeats the wider block's patterns (each list below includes
+// NO_PRISMA). The test-fixture guard uses the typescript-eslint variant of the rule, a separate
+// rule id, so it applies on top of whichever layer block a file falls in.
 const ROUTES = "body|dashboard|exercises|history|insights|log|profile|routines|settings";
+const NO_PRISMA = {
+  group: ["@prisma/*"],
+  message: "Prisma lives only in prisma-adapter.ts, lib/db.ts and lib/composition.ts; map rows in an adapter.",
+};
 const FRAMEWORK_IMPORTS = [
-  { group: ["@prisma/*"], message: "Domain code must not depend on Prisma; map rows in an adapter." },
+  NO_PRISMA,
   { group: ["next", "next/*", "next-auth", "next-auth/*", "next-intl", "next-intl/*"], message: "Domain code must not depend on the framework." },
   { group: ["react", "react-dom"], message: "Domain code must not depend on React." },
   { group: ["@/lib/db", "@/lib/session", "@/lib/actions/*"], message: "Domain code must not reach infrastructure or controllers." },
 ];
+const VIA_PORTS = {
+  group: ["@/lib/*/prisma-adapter", "./prisma-adapter", "@/lib/composition"],
+  message: "Use cases reach infrastructure and other domains through ports (deps).",
+};
 
 const UI_PATTERNS = [
   { group: ["@prisma/*"], message: "UI must not depend on Prisma." },
+  { group: ["@/lib/db"], message: "UI gets data through use cases with deps from @/lib/composition, never prisma." },
   { group: ["@/lib/*/prisma-adapter"], message: "UI gets dependencies from @/lib/composition, not adapters." },
   { regex: `^(\\.\\./)+(${ROUTES})/`, message: "Don't import from another route; move shared code to components/." },
   { regex: `^@/app/\\(app\\)/(${ROUTES})/`, message: "Don't import from another route; move shared code to components/." },
 ];
 
+// Pure modules: domain models and the rule/format helpers they share.
+const PURE_FILES = [
+  "lib/*/model.ts",
+  "lib/{pr,progress,ordering,date,validation,rest-timer,routes}.ts",
+  "lib/sessions/{summary,last-session,logging-view}.ts",
+  "lib/routines/{preview,rep-range}.ts",
+  "lib/exercises/picker.ts",
+  "lib/dashboard/streak.ts",
+  "lib/insights/{analysis,progression}.ts",
+  "lib/body/{schema,metrics,balance,manual}.ts",
+];
+const TEST_FILES = ["**/*.test.ts", "lib/**/testing/**", "lib/**/repository.contract.ts", "lib/test-*.ts"];
+
 const layerBoundaries = [
   {
-    // Domain: pure rules and types.
-    files: [
-      "lib/**/model.ts",
-      "lib/pr.ts",
-      "lib/insights/progression.ts",
-      "lib/insights/analysis.ts",
-      "lib/body/metrics.ts",
-      "lib/body/balance.ts",
-      "lib/body/manual.ts",
-    ],
-    rules: { "no-restricted-imports": ["warn", { patterns: FRAMEWORK_IMPORTS }] },
+    // Everything in lib/: Prisma stays in the adapters, the client module and the composition root.
+    files: ["lib/**/*.ts"],
+    ignores: ["lib/**/prisma-adapter.ts", "lib/db.ts", "lib/composition.ts", ...TEST_FILES],
+    rules: { "no-restricted-imports": ["error", { patterns: [NO_PRISMA] }] },
   },
   {
-    // Application: use cases and the ports they depend on.
-    files: ["lib/**/use-cases.ts", "lib/**/ports.ts"],
-    rules: {
-      "no-restricted-imports": [
-        "warn",
-        {
-          patterns: [
-            { group: ["@prisma/*"], message: "Use cases depend on ports, not Prisma." },
-            { group: ["next", "next/*", "next-auth", "next-auth/*", "next-intl", "next-intl/*"], message: "Use cases must not depend on the framework." },
-            { group: ["@/lib/db", "@/lib/session", "@/lib/actions/*"], message: "Use cases get infrastructure through deps." },
-          ],
-        },
-      ],
-    },
-  },
-  {
-    // Migrated domains (phases 2-7: sessions, routines, exercises, body, the dashboard and
-    // insights read side, profiles and backup). Same limits as above, as errors, plus no reaching into other domains'
-    // services or adapters — those come in through ports. Their other pure modules (streak,
-    // analysis, progression, metrics, balance, manual) are held to it too.
-    files: [
-      "lib/{sessions,routines,exercises,body,dashboard,insights,profiles,backup}/{model,ports,use-cases}.ts",
-      "lib/dashboard/streak.ts",
-      "lib/insights/{analysis,progression}.ts",
-      "lib/body/{metrics,balance,manual}.ts",
-    ],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          patterns: [
-            ...FRAMEWORK_IMPORTS,
-            {
-              group: ["@/lib/*/service", "@/lib/*/prisma-adapter", "./prisma-adapter", "@/lib/composition"],
-              message: "Use cases reach infrastructure and other domains through ports (deps).",
-            },
-          ],
-        },
-      ],
-    },
+    // Domain (pure rules + types) and application (use cases + their ports): no framework, no
+    // infrastructure, and other domains only through ports.
+    files: [...PURE_FILES, "lib/*/{ports,use-cases}.ts"],
+    rules: { "no-restricted-imports": ["error", { patterns: [...FRAMEWORK_IMPORTS, VIA_PORTS] }] },
   },
   {
     // Presenters: pure formatting (locale in, string out) — same limits as domain code.
@@ -85,8 +63,23 @@ const layerBoundaries = [
     rules: { "no-restricted-imports": ["error", { patterns: FRAMEWORK_IMPORTS }] },
   },
   {
-    // UI: routes and components never touch Prisma, and routes don't import each other (shared
-    // pieces go to components/). Enforced since phase 1.
+    // Controllers: server actions parse input and call use cases with deps from lib/composition.
+    files: ["lib/actions/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            NO_PRISMA,
+            { group: ["@/lib/db", "@/lib/*/prisma-adapter"], message: "Actions get deps from @/lib/composition." },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // UI: routes and components never touch Prisma or prisma, and routes don't import each other
+    // (shared pieces go to components/).
     files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}"],
     rules: { "no-restricted-imports": ["error", { patterns: UI_PATTERNS }] },
   },
@@ -106,13 +99,13 @@ const layerBoundaries = [
     },
   },
   {
-    // UI gets data through lib/composition, never `prisma`. Nothing violates it since phase 7;
-    // it stays a warning until phase 8 turns every block into an error. A separate rule id so this stays a warning while the block above errors.
-    files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}"],
+    // Test fixtures (fakes, db-fixtures with the old *ForUser API) are for tests only.
+    files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}", "lib/**/*.ts"],
+    ignores: TEST_FILES,
     rules: {
       "@typescript-eslint/no-restricted-imports": [
-        "warn",
-        { patterns: [{ group: ["@/lib/db"], message: "UI gets data through lib/composition (tracks what is left until phase 8)." }] },
+        "error",
+        { patterns: [{ regex: "(^|/)testing/", message: "lib/*/testing/* is test-only; app code never imports it." }] },
       ],
     },
   },
