@@ -1,9 +1,7 @@
 import type { PrismaClient } from "@prisma/client";
+import type { Profile } from "./model";
 
-export type Profile = {
-  username: string;
-  createdAt: string;
-};
+export type { Profile };
 
 // Reads the caller's own profile. Scoped by id (the caller's userId) now that RLS no longer
 // applies on the direct connection.

@@ -1,24 +1,15 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { toDateOnlyString } from "@/lib/date";
+import type { BackupFile } from "@/lib/validation";
 import {
-  backupFileSchema,
-  BACKUP_FORMAT,
-  BACKUP_VERSION,
-  type BackupFile,
-} from "@/lib/validation";
+  parseBackupFile,
+  toBackupFile,
+  type BackupImportErrorCode,
+  type ImportMode,
+  type ImportSummary,
+} from "./model";
 
-export type ImportMode = "merge" | "replace";
-
-// Per-table count of rows actually written by an import (skipped rows aren't counted).
-export type ImportSummary = {
-  exercises: number;
-  routines: number;
-  routine_exercises: number;
-  sessions: number;
-  session_exercises: number;
-  sets: number;
-};
-
+export type { BackupImportErrorCode, ImportMode, ImportSummary };
 
 // Gathers everything a user owns into the backup file shape. user_id is omitted (import always
 // stamps the caller's id). Presets (user_id IS NULL) are excluded by the user_id filter.
@@ -83,11 +74,8 @@ export async function exportUserData(db: PrismaClient, userId: string): Promise<
       }),
     ]);
 
-  return {
-    format: BACKUP_FORMAT,
-    version: BACKUP_VERSION,
-    exported_at: new Date().toISOString(),
-    data: {
+  return toBackupFile(
+    {
       exercises: exercises.map((e) => ({ ...e, created_at: e.created_at.toISOString() })),
       routines: routines.map((r) => ({
         ...r,
@@ -108,10 +96,9 @@ export async function exportUserData(db: PrismaClient, userId: string): Promise<
         created_at: s.created_at.toISOString(),
       })),
     },
-  };
+    new Date()
+  );
 }
-
-export type BackupImportErrorCode = "invalidFile" | "unsupportedVersion";
 
 // A rejected backup file. `code` is what the UI translates (errors.backup.*); `message` stays
 // English for logs.
@@ -134,12 +121,8 @@ export async function importUserData(
   rawFile: unknown,
   mode: ImportMode
 ): Promise<ImportSummary> {
-  const parsed = backupFileSchema.safeParse(rawFile);
-  if (!parsed.success) {
-    const issue = parsed.error.issues[0];
-    const code = issue?.path[0] === "version" ? "unsupportedVersion" : "invalidFile";
-    throw new BackupImportError(code, issue?.message ?? "Invalid backup file");
-  }
+  const parsed = parseBackupFile(rawFile);
+  if (!parsed.ok) throw new BackupImportError(parsed.code, parsed.message);
 
   const rows = await db.$queryRaw<{ import_backup: ImportSummary }[]>(Prisma.sql`
     select public.import_backup(${JSON.stringify(parsed.data)}::jsonb, ${mode}, ${userId}::uuid) as import_backup`);

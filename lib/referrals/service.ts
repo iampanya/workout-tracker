@@ -1,22 +1,9 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
+import { MAX_REGENERATE_ATTEMPTS, generateReferralCode, type ReferralInfo } from "@/lib/profiles/model";
 
-// Human-readable 8-char code alphabet, mirroring the SQL `gen_referral_code()` in
-// 0004_referral_codes.sql (excludes 0/O, 1/I/L). Keep the two in sync.
-const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-const CODE_LENGTH = 8;
-const MAX_REGENERATE_ATTEMPTS = 5;
+export { generateReferralCode };
 
-// Generate one candidate referral code. Uniqueness is enforced by the DB unique index; callers
-// that insert/update retry on collision.
-export function generateReferralCode(): string {
-  let code = "";
-  for (let i = 0; i < CODE_LENGTH; i++) {
-    code += CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)];
-  }
-  return code;
-}
-
-export type ReferralInfo = { code: string; invitedCount: number };
+export type { ReferralInfo };
 
 // Reads the caller's own referral code plus the count of accounts they've invited. The count
 // was the SECURITY DEFINER `referral_count()` RPC (needed because RLS hid invitees' rows); with
