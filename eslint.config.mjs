@@ -54,9 +54,9 @@ const layerBoundaries = [
     },
   },
   {
-    // Migrated domains (phase 2: sessions). Same limits as above, as errors, plus no reaching into
-    // other domains' services or adapters — those come in through ports (deps).
-    files: ["lib/sessions/model.ts", "lib/sessions/ports.ts", "lib/sessions/use-cases.ts"],
+    // Migrated domains (phase 2: sessions, phase 3: routines). Same limits as above, as errors,
+    // plus no reaching into other domains' services or adapters — those come in through ports.
+    files: ["lib/{sessions,routines}/{model,ports,use-cases}.ts"],
     rules: {
       "no-restricted-imports": [
         "error",
