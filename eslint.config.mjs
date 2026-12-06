@@ -54,10 +54,16 @@ const layerBoundaries = [
     },
   },
   {
-    // Migrated domains (phases 2-5: sessions, routines, exercises, body). Same limits as above,
-    // as errors, plus no reaching into other domains' services or adapters — those come in
-    // through ports. Body's other pure modules (metrics, balance, manual) are held to it too.
-    files: ["lib/{sessions,routines,exercises,body}/{model,ports,use-cases}.ts", "lib/body/{metrics,balance,manual}.ts"],
+    // Migrated domains (phases 2-6: sessions, routines, exercises, body, and the dashboard and
+    // insights read side). Same limits as above, as errors, plus no reaching into other domains'
+    // services or adapters — those come in through ports. Their other pure modules (streak,
+    // analysis, progression, metrics, balance, manual) are held to it too.
+    files: [
+      "lib/{sessions,routines,exercises,body,dashboard,insights}/{model,ports,use-cases}.ts",
+      "lib/dashboard/streak.ts",
+      "lib/insights/{analysis,progression}.ts",
+      "lib/body/{metrics,balance,manual}.ts",
+    ],
     rules: {
       "no-restricted-imports": [
         "error",
@@ -101,7 +107,7 @@ const layerBoundaries = [
   },
   {
     // Pages still pass `prisma` into services until each domain moves behind lib/composition
-    // (phases 2-7). A separate rule id so this stays a warning while the block above errors.
+    // (left after phase 6: the layout and profile, phase 7). A separate rule id so this stays a warning while the block above errors.
     files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}"],
     rules: {
       "@typescript-eslint/no-restricted-imports": [
