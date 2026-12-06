@@ -18,6 +18,7 @@ const FRAMEWORK_IMPORTS = [
 
 const UI_PATTERNS = [
   { group: ["@prisma/*"], message: "UI must not depend on Prisma." },
+  { group: ["@/lib/*/prisma-adapter"], message: "UI gets dependencies from @/lib/composition, not adapters." },
   { regex: `^(\\.\\./)+(${ROUTES})/`, message: "Don't import from another route; move shared code to components/." },
   { regex: `^@/app/\\(app\\)/(${ROUTES})/`, message: "Don't import from another route; move shared code to components/." },
 ];
@@ -47,6 +48,25 @@ const layerBoundaries = [
             { group: ["@prisma/*"], message: "Use cases depend on ports, not Prisma." },
             { group: ["next", "next/*", "next-auth", "next-auth/*", "next-intl", "next-intl/*"], message: "Use cases must not depend on the framework." },
             { group: ["@/lib/db", "@/lib/session", "@/lib/actions/*"], message: "Use cases get infrastructure through deps." },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // Migrated domains (phase 2: sessions). Same limits as above, as errors, plus no reaching into
+    // other domains' services or adapters — those come in through ports (deps).
+    files: ["lib/sessions/model.ts", "lib/sessions/ports.ts", "lib/sessions/use-cases.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            ...FRAMEWORK_IMPORTS,
+            {
+              group: ["@/lib/*/service", "@/lib/*/prisma-adapter", "./prisma-adapter", "@/lib/composition", "@/lib/exercises/settings"],
+              message: "Use cases reach infrastructure and other domains through ports (deps).",
+            },
           ],
         },
       ],
