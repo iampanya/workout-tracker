@@ -41,7 +41,7 @@ export function makeDashboardReadModel(db: PrismaClient): DashboardReadModel {
         { exercise_id: string; pr_weight_kg: string | number; pr_reps: number }[]
       >(Prisma.sql`
         select exercise_id, pr_weight_kg, pr_reps from exercise_prs
-        where user_id::text = ${userId}
+        where user_id = ${userId}::uuid
         order by pr_weight_kg desc, pr_reps desc
         limit ${limit}`);
 

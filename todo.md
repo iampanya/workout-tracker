@@ -8,11 +8,6 @@
 - Rep range on freeform sessions (today they always use the 8–12 default); RPE/RIR logging.
 - Explicit list of available weights per exercise (uneven dumbbell racks) instead of one step.
 
-## Next — Raw SQL that casts uuid columns to text
-
-Some `$queryRaw` queries still filter with `user_id::text = ${userId}` (`lib/dashboard/service.ts`;
-sessions, exercises and body are done), which stops Postgres from using the index. Switch them to `user_id = ${userId}::uuid` like `getRecentSessionSets`.
-
 ## Next — Body scans follow-ups
 
 - Include `body_scans` / `body_goals` in the JSON backup (`exportUserData`, `ImportSummary`, and the
