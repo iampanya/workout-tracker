@@ -11,6 +11,7 @@ import {
 } from "@/lib/sessions/testing/db-fixtures";
 import { listCompletedSessions, getSessionDetail, getPreviousRoutineSession } from "./history";
 import { createRoutineForUser, addExerciseToRoutineForUser } from "@/lib/routines/testing/db-fixtures";
+import { makeSessionReadModel } from "./prisma-adapter";
 
 // A finished session needs at least one logged set; seed one on a preset exercise for
 // tests that only care about which sessions are completed.
@@ -141,5 +142,21 @@ describe("getPreviousRoutineSession", () => {
 
     const other = await createTestUser();
     expect(await getPreviousRoutineSession(prisma, other.userId, freeform.id)).toBeNull();
+  });
+});
+
+describe("session read model isolation", () => {
+  const readModel = makeSessionReadModel(prisma);
+
+  it("never shows another user's in-progress sessions or session detail", async () => {
+    const owner = (await createTestUser()).userId;
+    const intruder = (await createTestUser()).userId;
+    const unfinished = await startSessionForUser(prisma, owner, { sessionDate: "2026-06-01" });
+    const finished = await seedCompletedSession(owner, "2026-06-02");
+
+    expect((await readModel.inProgress(owner)).map((s) => s.id)).toEqual([unfinished.id]);
+    expect(await readModel.inProgress(intruder)).toEqual([]);
+    expect(await readModel.detail(owner, finished.id)).not.toBeNull();
+    expect(await readModel.detail(intruder, finished.id)).toBeNull();
   });
 });
