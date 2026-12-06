@@ -1,8 +1,8 @@
 # Architecture: dependency diagram
 
-แผนภาพการพึ่งพา (dependency) ระหว่างชั้นและโมดูลของ workout-tracker วาดจาก import จริงในไฟล์ `.ts`/`.tsx` ทุกไฟล์ (ไม่นับไฟล์ test) ณ 2026-12-05 — ถ้าโครงสร้างเปลี่ยน (เพิ่มโดเมนใน `lib/`, ย้ายไฟล์ข้าม route) ให้อัปเดตไฟล์นี้ด้วย
+แผนภาพการพึ่งพา (dependency) ระหว่างชั้นและโมดูลของ workout-tracker วาดจาก import จริงในไฟล์ `.ts`/`.tsx` ทุกไฟล์ (ไม่นับไฟล์ test และ `testing/`) ณ 2026-12-06 หลัง refactor เสร็จ (ประวัติอยู่ที่ `docs/refactor-plan.md`, เหตุผลอยู่ที่ `docs/adr/0002-layered-architecture.md`) ถ้าโครงสร้างเปลี่ยน (เพิ่มโดเมนใน `lib/`, เพิ่ม port ข้ามโดเมน) ให้อัปเดตไฟล์นี้ด้วย
 
-กฎเบื้องหลังโครงสร้างนี้ (เช่น isolation ด้วย `user_id`, service ห้ามแตะ next-auth) อยู่ใน `CLAUDE.md` หัวข้อ Architecture / Gotchas
+กฎในหน้านี้ส่วนใหญ่ **`eslint.config.mjs` บังคับเป็น error** (`npm run lint`) ส่วนกฎที่ lint ตรวจไม่ได้ (isolation ด้วย `user_id`) พิสูจน์ด้วย test (`repository.contract.ts`, `prisma-adapter.test.ts`) — รายละเอียดอยู่ใน `CLAUDE.md` หัวข้อ Architecture / Gotchas
 
 ## 1. ชั้นของระบบ (request → ฐานข้อมูล)
 
@@ -10,10 +10,13 @@
 flowchart TD
   proxy["proxy.ts<br/><small>route gate (auth.config)</small>"]
   pages["app/(app)/** pages<br/><small>server components</small>"]
-  components["components/*<br/><small>ui, theme, exercises, landing</small>"]
-  actions["lib/actions/*<br/><small>&quot;use server&quot; wrappers</small>"]
-  services["lib/&lt;domain&gt;/service<br/><small>logic: (db, userId, ...)</small>"]
-  helpers["Pure helpers<br/><small>lib/date, lib/pr, lib/validation</small>"]
+  components["components/*<br/><small>ui, theme, exercises, sessions</small>"]
+  actions["lib/actions/*<br/><small>&quot;use server&quot;: parse → use case</small>"]
+  composition["lib/composition.ts<br/><small>deps = adapters wired to prisma</small>"]
+  usecases["lib/&lt;domain&gt;/use-cases.ts<br/><small>fn(deps, userId, cmd)</small>"]
+  ports["lib/&lt;domain&gt;/ports.ts<br/><small>interfaces, scoped by userId</small>"]
+  model["model.ts + pure helpers<br/><small>types, rules, date, pr, validation</small>"]
+  adapters["lib/&lt;domain&gt;/prisma-adapter.ts<br/><small>queries, transactions, row mapping</small>"]
   session["lib/session<br/><small>getAuthUser() / requireUserId()</small>"]
   authts["auth.ts<br/><small>Auth.js + Prisma adapter</small>"]
   db["lib/db.ts<br/><small>Prisma client + pg adapter</small>"]
@@ -21,90 +24,82 @@ flowchart TD
 
   proxy --> pages
   pages --> components
-  pages --> actions
-  pages --> services
+  pages --> usecases
+  pages --> composition
   pages --> session
   components --> actions
-  actions --> services
+  actions --> usecases
+  actions --> composition
   actions --> session
-  services --> helpers
-  services --> db
+  usecases --> ports
+  usecases --> model
+  adapters -. implements .-> ports
+  adapters --> model
+  composition --> adapters
+  composition --> db
+  adapters --> db
   session --> authts
   authts --> db
   db --> pg
 
   classDef ui fill:#EEEDFE,stroke:#534AB7,color:#3C3489
-  classDef server fill:#E1F5EE,stroke:#0F6E56,color:#085041
+  classDef app fill:#E1F5EE,stroke:#0F6E56,color:#085041
+  classDef infra fill:#E6F1FB,stroke:#185FA5,color:#0C447C
   classDef auth fill:#FAECE7,stroke:#993C1D,color:#712B13
   classDef leaf fill:#F1EFE8,stroke:#5F5E5A,color:#444441
   class pages,components ui
-  class actions,services,db,pg server
+  class actions,usecases,ports app
+  class composition,adapters,db,pg infra
   class proxy,session,authts auth
-  class helpers leaf
+  class model leaf
 ```
 
-สี: ม่วง = UI / route, เขียว = server / data, ส้ม = auth, เทา = pure (ไม่แตะ DB)
+สี: ม่วง = UI / route, เขียว = application (controller, use case, port), น้ำเงิน = infrastructure (Prisma), ส้ม = auth, เทา = pure (ไม่แตะ DB และ framework)
 
 1. **`proxy.ts`** — ด่านแรกของทุก request ใช้ `auth.config` (edge-safe ไม่มี adapter) ตรวจว่าล็อกอินหรือยัง
-2. **`app/(app)/**` pages** — server component เรียก `getAuthUser()` แล้วดึงข้อมูลจาก service ผ่าน `prisma` ได้ตรงๆ
-3. **`components/*`** กับ **`lib/actions/*`** — component ฝั่ง client เรียก server action, action เป็นชั้นบางๆ: `requireUserId()` → เรียก service → `revalidatePath`
-4. **`lib/<domain>/service`** — business logic ทั้งหมด รับ `(db, userId, ...)` เพื่อให้ test เรียกตรงได้
-5. **`lib/db.ts`** — ไฟล์เดียวที่ import `@prisma/adapter-pg` / สร้าง client ที่คุยกับ Postgres
+2. **`app/(app)/**` pages** — server component เรียก `getAuthUser()` แล้วเรียก use case ด้วย `deps.<domain>` จาก `lib/composition` (หน้าไม่ import `@/lib/db`, `@prisma/*` หรือ adapter)
+3. **`components/*`** กับ **`lib/actions/*`** — component ฝั่ง client เรียก server action; action เป็นชั้นบาง: `requireUserId()` → parse input (zod / `parse…` ของโดเมน) → use case กับ `deps` → `revalidatePath` (`components/ui` ไม่เรียก action เอง รับ callback เป็น prop)
+4. **`use-cases.ts` + `ports.ts`** — business flow ของโดเมน พึ่งแค่ port (interface) และ `model.ts`; ไม่รู้จัก Prisma, Next, next-auth
+5. **`model.ts` + pure helpers** — type และกฎล้วน (`nextSetNumber`, `assertCanFinish`, `moveWithin`, `planGoalReplacement`, `overviewFromSessionDays`, …)
+6. **`prisma-adapter.ts`** — implement port: query, transaction, map row → domain type, **scope ทุก method ด้วย `user_id`** (ไม่มี RLS)
+7. **`lib/composition.ts` / `lib/db.ts`** — composition root ไฟล์เดียวที่ประกอบ adapter กับ `prisma`; `lib/db.ts` สร้าง client (`auth.ts` ใช้ `prisma` ด้วยสำหรับ Auth.js adapter)
 
 ## 2. โมดูลโดเมนใน `lib/`
 
 ```mermaid
 flowchart TD
-  actions["lib/actions"]
-  dashboard["lib/dashboard"]
-  progress["lib/progress"]
-  backup["lib/backup"]
-  body["lib/body"]
-  exercises["lib/exercises"]
-  insights["lib/insights"]
-  sessions["lib/sessions"]
-  routines["lib/routines"]
-  session["lib/session"]
-  date["lib/date"]
-  pr["lib/pr"]
-  validation["lib/validation"]
-  i18n["i18n/config"]
+  sessions["sessions<br/><small>logging, history read model</small>"]
+  routines["routines"]
+  exercises["exercises<br/><small>catalog, weight steps, TrainingLog</small>"]
+  body["body<br/><small>scans, goals, TrainingVolume</small>"]
+  dashboard["dashboard<br/><small>read model</small>"]
+  insights["insights<br/><small>read model</small>"]
+  profiles["profiles<br/><small>+ referral code</small>"]
+  backup["backup<br/><small>import_backup SQL</small>"]
+  progression["insights/progression<br/><small>pure</small>"]
+  pure["date · pr · validation · ordering<br/><small>pure helpers</small>"]
 
-  actions --> backup & body & exercises & routines & sessions
-  actions --> session
-  dashboard --> sessions & pr & date
-  dashboard -. current.ts .-> session
-  exercises --> insights & pr & date
-  insights --> sessions & routines & pr & date
-  sessions --> routines & pr & date
-  backup --> date
-  body --> date
-  progress --> pr
-  routines --> validation
-  sessions --> validation
-  date --> i18n
-  i18n --> validation
+  sessions -. adapter delegates .-> routines
+  sessions -. adapter delegates .-> exercises
+  routines -. adapter delegates .-> exercises
+  dashboard -. adapter delegates .-> sessions
+  sessions --> progression
+  exercises --> progression
+  sessions & routines & exercises & body & dashboard & insights & backup --> pure
 
-  classDef server fill:#E1F5EE,stroke:#0F6E56,color:#085041
-  classDef auth fill:#FAECE7,stroke:#993C1D,color:#712B13
+  classDef app fill:#E1F5EE,stroke:#0F6E56,color:#085041
   classDef leaf fill:#F1EFE8,stroke:#5F5E5A,color:#444441
-  class actions,dashboard,backup,body,exercises,insights,sessions,routines,progress server
-  class session auth
-  class date,pr,validation,i18n leaf
+  class sessions,routines,exercises,body,dashboard,insights,profiles,backup app
+  class progression,pure leaf
 ```
 
-เพื่อให้อ่านง่าย แผนภาพนี้ตัดเส้นไป `lib/validation` จาก `actions`, `exercises`, `insights`, `backup` ออก และไม่ใส่ `lib/db` (ทุก service ใช้)
+- **เส้นประ = ข้ามโดเมนผ่าน adapter เท่านั้น:** port ที่โดเมนหนึ่งต้องการจากอีกโดเมน (เช่น `ExerciseCatalog`, `RoutineTemplates`, `WeightStepReader` ของ sessions; `sessionPrs` ของ dashboard) implement ใน `prisma-adapter.ts` ของผู้ใช้ โดยเรียก **use case** ของโดเมนเจ้าของด้วย `make<X>Deps(db)` — use case ไม่ import โดเมนอื่นเลย (lint บังคับ)
+- **เส้นทึบ = import ของ pure module:** `lib/insights/progression.ts` (target ครั้งถัดไป, weight step) ใช้ร่วมกันโดย sessions และ exercises; type ของ port อาจอ้าง type จาก `model.ts` ของโดเมนอื่นได้ (เช่น dashboard ใช้ `SessionPr`)
+- **ไม่มี import วน** และทุกเส้นไปจบที่ helper ล้วน (`date`, `pr`, `validation`, `ordering`)
+- **read side แบบ CQRS-lite:** `SessionReadModel`, `DashboardReadModel`, `InsightsReadModel`, `TrainingLog`, `TrainingVolume` คืน view shape ที่หน้าใช้ตรงๆ เป็น SQL ล้วนจึงไม่มี fake; isolation พิสูจน์ใน DB test
 
-- โมดูลโดเมนใน `lib/` **ไม่มี import วนกัน** — ทุกเส้นไปจบที่ helper ล้วน `date`, `pr`, `validation`
-- `lib/sessions` เป็นแกนกลาง: `dashboard` และ `insights` ต่อยอดจากมัน, `exercises` ต่อยอดจาก `insights` (เพื่อ weight step / progression)
-- เส้นประ `dashboard → session` คือ `lib/dashboard/current.ts` (`getInProgressSessions` ห่อด้วย `cache()`) — ข้อยกเว้นเดียวที่ตั้งใจไว้ของกฎ "service ห้าม import `lib/session`/next-auth"
-- ใน `lib/` ไม่มีไฟล์ไหน import `next-intl` — `lib/date` ใช้แค่ค่า `TIME_ZONE` จาก `i18n/config`
+## จุดที่ควรรู้
 
-## จุดที่ควรรู้ (ไม่ได้ผิดกฎ แต่ไม่ตรงกับภาพ "ชั้นสะอาด")
-
-- **route folder import ข้ามกัน** — `routines` ↔ `log` อ้างกันสองทาง:
-  - `app/(app)/routines/StartRoutineButton.tsx` ใช้ `useStartSession` จาก `log/`
-  - `app/(app)/log/StartSessionButtons.tsx` ใช้ `RoutinePreviewText` จาก `routines/`
-  - `app/(app)/dashboard/BodyCard.tsx` ใช้ `DeltaBadge`, `GoalProgress` จาก `body/`
-- **`components/ui` มีตัวที่เรียก server action เอง** — `ExercisePicker.tsx` เรียก `createCustomExercise` ตรงๆ (และ `components/theme/useSwitchLocale.ts` เรียก `setLocale`)
-- **`i18n` → `lib/validation`** (เพื่อ `VALIDATION_KEYS`) เป็นจุดเดียวที่ config ชี้กลับเข้า `lib`
+- **`lib/dashboard/current.ts`** (`getInProgressSessions`) เป็นโมดูลเดียวใน `lib/` (นอก actions) ที่ import `lib/session`: ห่อด้วย `cache()` ให้ layout กับ dashboard ใช้ query เดียวกันต่อ render แล้วเรียก use case `listInProgressSessions` — แยกจาก use case เพื่อไม่ให้ test ต้องโหลด next-auth
+- **`lib/*/testing/`** (fake, `db-fixtures.ts` ที่เป็น API `*ForUser` เดิม, `fixtures.ts`) ใช้ได้แค่ใน test — lint ห้ามโค้ดแอป import
+- **`i18n` → `lib/validation`** (เพื่อ `VALIDATION_KEYS`) และ `lib/date` → `i18n/config` (ค่า `TIME_ZONE`) เป็นจุดเดียวที่ `lib` กับ `i18n` อ้างกัน; ใน `lib/` ไม่มีไฟล์ไหน import `next-intl`
