@@ -1,21 +1,20 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { prisma } from "@/lib/db";
 import { requireUserId } from "@/lib/session";
+import { deps } from "@/lib/composition";
 import {
-  BackupImportError,
-  exportUserData,
-  importUserData,
+  parseBackupFile,
+  type BackupFile,
   type BackupImportErrorCode,
   type ImportMode,
   type ImportSummary,
-} from "@/lib/backup/service";
-import type { BackupFile } from "@/lib/validation";
+} from "@/lib/backup/model";
+import { exportBackup as exportBackupUseCase, importBackup as importBackupUseCase } from "@/lib/backup/use-cases";
 
 export async function exportBackup(): Promise<BackupFile> {
   const userId = await requireUserId();
-  return exportUserData(prisma, userId);
+  return exportBackupUseCase(deps.backup, userId);
 }
 
 export type ImportErrorCode = BackupImportErrorCode | "importFailed";
@@ -23,12 +22,13 @@ export type ImportResult = { error: ImportErrorCode | null; summary: ImportSumma
 
 export async function importBackup(rawFile: unknown, mode: ImportMode): Promise<ImportResult> {
   const userId = await requireUserId();
+  const parsed = parseBackupFile(rawFile);
+  if (!parsed.ok) return { error: parsed.code, summary: null };
 
   let summary: ImportSummary;
   try {
-    summary = await importUserData(prisma, userId, rawFile, mode);
+    summary = await importBackupUseCase(deps.backup, userId, parsed.data, mode);
   } catch (err) {
-    if (err instanceof BackupImportError) return { error: err.code, summary: null };
     console.error(err);
     return { error: "importFailed", summary: null };
   }

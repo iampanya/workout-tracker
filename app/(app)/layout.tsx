@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 import { getAuthUser } from "@/lib/session";
-import { prisma } from "@/lib/db";
+import { deps } from "@/lib/composition";
 import { getInProgressSessions } from "@/lib/dashboard/current";
-import { getProfile } from "@/lib/profiles/service";
+import { getProfile } from "@/lib/profiles/use-cases";
 import { BottomNav } from "./BottomNav";
 import { TopBar } from "./TopBar";
 
@@ -14,7 +14,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   }
 
   const [profile, inProgress] = await Promise.all([
-    getProfile(prisma, user.id),
+    getProfile(deps.profiles, user.id),
     getInProgressSessions(),
   ]);
 

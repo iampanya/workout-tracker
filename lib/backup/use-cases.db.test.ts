@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { createTestUser } from "@/lib/test-helpers";
 import { prisma } from "@/lib/db";
 import { BACKUP_FORMAT, BACKUP_VERSION, type BackupFile } from "@/lib/validation";
-import { exportUserData, importUserData } from "./service";
+import { exportUserData, importUserData } from "./testing/db-fixtures";
 
 // Seeds one custom exercise, a routine referencing it, and a completed session with two sets.
 async function seedWorkout(userId: string) {
@@ -38,7 +38,7 @@ async function seedWorkout(userId: string) {
   return { exerciseName: exercise.name, exerciseId: exercise.id };
 }
 
-describe("backup service", () => {
+describe("backup use cases", () => {
   let userA: string;
   let seeded: { exerciseName: string; exerciseId: string };
   let backup: BackupFile;

@@ -2,9 +2,8 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { getAuthUser } from "@/lib/session";
-import { prisma } from "@/lib/db";
-import { getProfile } from "@/lib/profiles/service";
-import { getReferralInfo } from "@/lib/referrals/service";
+import { deps } from "@/lib/composition";
+import { getProfilePage } from "@/lib/profiles/use-cases";
 import { Card } from "@/components/ui/Card";
 import { ReferralCard } from "./ReferralCard";
 
@@ -15,9 +14,11 @@ export default async function ProfilePage() {
     redirect("/login");
   }
 
-  const [t, format] = await Promise.all([getTranslations("profile"), getFormatter()]);
-  const profile = await getProfile(prisma, user.id);
-  const referral = await getReferralInfo(prisma, user.id);
+  const [t, format, { profile, referral }] = await Promise.all([
+    getTranslations("profile"),
+    getFormatter(),
+    getProfilePage(deps.profiles, user.id),
+  ]);
 
   // Build the shareable link's origin server-side (no window on the server, and this avoids a
   // client effect + hydration flash). Falls back to a relative path if headers are unavailable.

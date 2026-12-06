@@ -7,7 +7,7 @@ import { DownloadSimple, UploadSimple } from "@phosphor-icons/react/ssr";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { exportBackup, importBackup } from "@/lib/actions/backup";
-import type { ImportMode, ImportSummary } from "@/lib/backup/service";
+import type { ImportMode, ImportSummary } from "@/lib/backup/model";
 
 export function BackupCard() {
   const t = useTranslations("settings.backup");
