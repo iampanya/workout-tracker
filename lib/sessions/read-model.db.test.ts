@@ -9,9 +9,11 @@ import {
   logSetForUser,
   finishSessionForUser,
 } from "@/lib/sessions/testing/db-fixtures";
-import { listCompletedSessions, getSessionDetail, getPreviousRoutineSession } from "./history";
 import { createRoutineForUser, addExerciseToRoutineForUser } from "@/lib/routines/testing/db-fixtures";
-import { makeSessionReadModel } from "./prisma-adapter";
+import { makeSessionDeps, makeSessionReadModel } from "./prisma-adapter";
+import { getPreviousRoutineSession, getSessionDetail, listCompletedSessions } from "./use-cases";
+
+const deps = makeSessionDeps(prisma);
 
 // A finished session needs at least one logged set; seed one on a preset exercise for
 // tests that only care about which sessions are completed.
@@ -32,7 +34,7 @@ async function seedCompletedSession(userId: string, date: string) {
   return session;
 }
 
-describe("session history", () => {
+describe("session history (read model)", () => {
   let userId: string;
 
   beforeAll(async () => {
@@ -44,7 +46,7 @@ describe("session history", () => {
     const newer = await seedCompletedSession(userId, "2026-01-10");
     const unfinished = await startSessionForUser(prisma, userId, { sessionDate: "2026-01-15" });
 
-    const sessions = await listCompletedSessions(prisma, userId);
+    const sessions = await listCompletedSessions(deps, userId);
     const ids = sessions.map((s) => s.id);
     expect(ids.indexOf(newer.id)).toBeLessThan(ids.indexOf(older.id));
     expect(ids).not.toContain(unfinished.id);
@@ -64,7 +66,7 @@ describe("session history", () => {
       isWarmup: false,
     });
 
-    const detail = await getSessionDetail(prisma, userId, session.id);
+    const detail = await getSessionDetail(deps, userId, session.id);
     expect(detail).not.toBeNull();
     expect(detail!.session.id).toBe(session.id);
     expect(detail!.exercises).toEqual([
@@ -84,26 +86,26 @@ describe("session history", () => {
     await logSetForUser(prisma, userId, { sessionExerciseId: se.id, weightKg: 50, reps: 5, isWarmup: false });
     await finishSessionForUser(prisma, userId, session.id);
 
-    const sessions = await listCompletedSessions(prisma, userId);
+    const sessions = await listCompletedSessions(deps, userId);
     const item = sessions.find((s) => s.id === session.id)!;
     expect(item.stats).toMatchObject({ exerciseCount: 1, setCount: 1, volumeKg: 250 });
   });
 
   it("paginates with take/skip", async () => {
-    const all = await listCompletedSessions(prisma, userId);
-    const page = await listCompletedSessions(prisma, userId, { take: 1, skip: 1 });
+    const all = await listCompletedSessions(deps, userId);
+    const page = await listCompletedSessions(deps, userId, { take: 1, skip: 1 });
     expect(page.map((s) => s.id)).toEqual([all[1].id]);
   });
 
   it("never lists another user's sessions", async () => {
     const other = await createTestUser();
     await seedCompletedSession(other.userId, "2026-02-02");
-    const mine = await listCompletedSessions(prisma, userId);
+    const mine = await listCompletedSessions(deps, userId);
     expect(mine.every((s) => s.user_id === userId)).toBe(true);
   });
 
   it("returns null for a nonexistent session id, so the page can 404 instead of throwing", async () => {
-    const detail = await getSessionDetail(prisma, userId, "00000000-0000-0000-0000-000000000000");
+    const detail = await getSessionDetail(deps, userId, "00000000-0000-0000-0000-000000000000");
     expect(detail).toBeNull();
   });
 });
@@ -127,8 +129,8 @@ describe("getPreviousRoutineSession", () => {
     const first = await runRoutine(userId, routine.id, "2026-05-01", 50);
     const second = await runRoutine(userId, routine.id, "2026-05-08", 60);
 
-    expect(await getPreviousRoutineSession(prisma, userId, first.id)).toBeNull();
-    expect(await getPreviousRoutineSession(prisma, userId, second.id)).toEqual({
+    expect(await getPreviousRoutineSession(deps, userId, first.id)).toBeNull();
+    expect(await getPreviousRoutineSession(deps, userId, second.id)).toEqual({
       sessionId: first.id,
       sessionDate: "2026-05-01",
       volumeKg: 500,
@@ -138,10 +140,10 @@ describe("getPreviousRoutineSession", () => {
   it("returns null for a freeform session and for another user's session", async () => {
     const { userId } = await createTestUser();
     const freeform = await seedCompletedSession(userId, "2026-05-02");
-    expect(await getPreviousRoutineSession(prisma, userId, freeform.id)).toBeNull();
+    expect(await getPreviousRoutineSession(deps, userId, freeform.id)).toBeNull();
 
     const other = await createTestUser();
-    expect(await getPreviousRoutineSession(prisma, other.userId, freeform.id)).toBeNull();
+    expect(await getPreviousRoutineSession(deps, other.userId, freeform.id)).toBeNull();
   });
 });
 

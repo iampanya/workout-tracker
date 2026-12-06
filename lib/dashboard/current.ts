@@ -1,13 +1,14 @@
 import { cache } from "react";
-import { prisma } from "@/lib/db";
+import { deps } from "@/lib/composition";
 import { getAuthUser } from "@/lib/session";
-import { listInProgressSessions, type InProgressSession } from "./service";
+import type { InProgressSession } from "@/lib/sessions/model";
+import { listInProgressSessions } from "@/lib/sessions/use-cases";
 
 // Request-scoped, deduplicated accessor for the in-progress list (layout resume link + dashboard
-// page share one query per render). Resolves identity itself. Kept out of service.ts so the
-// data-layer module stays free of the auth (next-auth) import — important for unit tests.
+// page share one query per render). Resolves identity itself, so it stays out of the use cases —
+// they must not import the auth (next-auth) module, which would break their unit tests.
 export const getInProgressSessions = cache(async (): Promise<InProgressSession[]> => {
   const user = await getAuthUser();
   if (!user) return [];
-  return listInProgressSessions(prisma, user.id);
+  return listInProgressSessions(deps.sessions, user.id);
 });

@@ -3,7 +3,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { getAuthUser } from "@/lib/session";
 import { deps } from "@/lib/composition";
 import { getLoggingView } from "@/lib/sessions/use-cases";
-import { sessionDisplayName } from "@/lib/sessions/history";
+import { sessionDisplayName } from "@/lib/sessions/model";
 import { formatShortDate } from "@/lib/format/dates";
 import { isUuid } from "@/lib/validation";
 import { QueryProvider } from "./QueryProvider";

@@ -4,7 +4,7 @@ import { getAuthUser } from "@/lib/session";
 import { deps } from "@/lib/composition";
 import { listRoutines } from "@/lib/routines/use-cases";
 import { getInProgressSessions } from "@/lib/dashboard/current";
-import { sessionDisplayName } from "@/lib/sessions/history";
+import { sessionDisplayName } from "@/lib/sessions/model";
 import { formatSessionDate } from "@/lib/format/dates";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";

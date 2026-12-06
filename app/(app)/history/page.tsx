@@ -2,13 +2,10 @@ import Link from "next/link";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { CaretRight, ClockCounterClockwise, Play } from "@phosphor-icons/react/ssr";
 import { getAuthUser } from "@/lib/session";
-import { prisma } from "@/lib/db";
+import { deps } from "@/lib/composition";
 import { getTodayString } from "@/lib/date";
-import {
-  listCompletedSessions,
-  sessionDisplayName,
-  type CompletedSessionListItem,
-} from "@/lib/sessions/history";
+import { sessionDisplayName, type CompletedSessionListItem } from "@/lib/sessions/model";
+import { listCompletedSessions } from "@/lib/sessions/use-cases";
 import { splitDuration } from "@/lib/sessions/summary";
 import { formatMonthHeading, formatRelativeDate } from "@/lib/format/dates";
 import { ButtonLink } from "@/components/ui/Button";
@@ -38,7 +35,7 @@ export default async function HistoryPage({
   const requested = Number((await searchParams).show);
   const show = Number.isInteger(requested) && requested > 0 ? requested : PAGE_SIZE;
   const user = await getAuthUser();
-  const rows = await listCompletedSessions(prisma, user!.id, { take: show + 1 });
+  const rows = await listCompletedSessions(deps.sessions, user!.id, { take: show + 1 });
   const hasMore = rows.length > show;
   const sessions = rows.slice(0, show);
   const today = getTodayString();

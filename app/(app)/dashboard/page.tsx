@@ -2,18 +2,14 @@ import Link from "next/link";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { Play, Trophy, Fire, CalendarCheck, Barbell, CaretRight } from "@phosphor-icons/react/ssr";
 import { getAuthUser } from "@/lib/session";
-import { prisma } from "@/lib/db";
 import { deps } from "@/lib/composition";
 import { getTodayString, getWeekStart } from "@/lib/date";
 import { getInProgressSessions } from "@/lib/dashboard/current";
-import {
-  listPrsFromLastCompletedSession,
-  getOverviewStats,
-  listTopPrs,
-} from "@/lib/dashboard/service";
+import { getOverviewStats, listPrsFromLastCompletedSession, listTopPrs } from "@/lib/dashboard/use-cases";
 import { getLatestBodySummary, listBodyGoals } from "@/lib/body/use-cases";
-import { getInsights } from "@/lib/insights/service";
-import { listCompletedSessions, sessionDisplayName } from "@/lib/sessions/history";
+import { getInsights } from "@/lib/insights/use-cases";
+import { sessionDisplayName } from "@/lib/sessions/model";
+import { listCompletedSessions } from "@/lib/sessions/use-cases";
 import { splitDuration } from "@/lib/sessions/summary";
 import { formatRelativeDate } from "@/lib/format/dates";
 import { Badge } from "@/components/ui/Badge";
@@ -33,13 +29,13 @@ export default async function DashboardPage() {
   const [inProgress, newPrs, overview, topPrs, recentWorkouts, bodySummary, bodyGoals, insights] =
     await Promise.all([
       getInProgressSessions(),
-      listPrsFromLastCompletedSession(prisma, user!.id),
-      getOverviewStats(prisma, user!.id, today),
-      listTopPrs(prisma, user!.id, MAX_PRS),
-      listCompletedSessions(prisma, user!.id, { take: 5 }),
+      listPrsFromLastCompletedSession(deps.dashboard, user!.id),
+      getOverviewStats(deps.dashboard, user!.id, today),
+      listTopPrs(deps.dashboard, user!.id, MAX_PRS),
+      listCompletedSessions(deps.sessions, user!.id, { take: 5 }),
       getLatestBodySummary(deps.body, user!.id),
       listBodyGoals(deps.body, user!.id),
-      getInsights(prisma, user!.id, today),
+      getInsights(deps.insights, user!.id, today),
     ]);
   const [locale, tc, t, format] = await Promise.all([
     getLocale(),

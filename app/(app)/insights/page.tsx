@@ -1,9 +1,9 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { ChartLineUp } from "@phosphor-icons/react/ssr";
 import { getAuthUser } from "@/lib/session";
-import { prisma } from "@/lib/db";
+import { deps } from "@/lib/composition";
 import { getTodayString } from "@/lib/date";
-import { getInsights } from "@/lib/insights/service";
+import { getInsights } from "@/lib/insights/use-cases";
 import { formatAxisDate } from "@/lib/format/dates";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ConsistencyCard } from "./ConsistencyCard";
@@ -15,7 +15,7 @@ export default async function InsightsPage() {
   const user = await getAuthUser();
   const today = getTodayString();
   const [insights, locale, t] = await Promise.all([
-    getInsights(prisma, user!.id, today),
+    getInsights(deps.insights, user!.id, today),
     getLocale(),
     getTranslations("insights"),
   ]);

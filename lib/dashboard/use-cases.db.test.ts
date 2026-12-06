@@ -9,12 +9,11 @@ import {
   logSetForUser,
   finishSessionForUser,
 } from "@/lib/sessions/testing/db-fixtures";
-import {
-  listInProgressSessions,
-  listPrsFromLastCompletedSession,
-  getOverviewStats,
-  listTopPrs,
-} from "./service";
+import { makeDeps } from "@/lib/composition";
+import { listInProgressSessions } from "@/lib/sessions/use-cases";
+import { getOverviewStats, listPrsFromLastCompletedSession, listTopPrs } from "./use-cases";
+
+const deps = makeDeps(prisma);
 
 type SetSeed = { weightKg: number; reps: number; isWarmup: boolean };
 
@@ -48,7 +47,7 @@ async function seedCompletedSessionWithSets(
   return session;
 }
 
-describe("dashboard service", () => {
+describe("dashboard use cases", () => {
   let userId: string;
 
   beforeAll(async () => {
@@ -57,13 +56,13 @@ describe("dashboard service", () => {
 
   it("lists sessions that have not been finished", async () => {
     const session = await startSessionForUser(prisma, userId, { sessionDate: "2026-01-05" });
-    const inProgress = await listInProgressSessions(prisma, userId);
+    const inProgress = await listInProgressSessions(deps.sessions, userId);
     expect(inProgress.some((s) => s.id === session.id)).toBe(true);
   });
 
   it("excludes finished sessions from the in-progress list", async () => {
     const session = await seedCompletedSession(userId, "2026-01-06");
-    const inProgress = await listInProgressSessions(prisma, userId);
+    const inProgress = await listInProgressSessions(deps.sessions, userId);
     expect(inProgress.some((s) => s.id === session.id)).toBe(false);
   });
 
@@ -86,7 +85,7 @@ describe("dashboard service", () => {
     });
     await finishSessionForUser(prisma, userId, session.id);
 
-    const prs = await listPrsFromLastCompletedSession(prisma, userId);
+    const prs = await listPrsFromLastCompletedSession(deps.dashboard, userId);
     expect(prs).toContainEqual({
       exerciseId: exercise.id,
       exerciseName: exercise.name,
@@ -109,11 +108,11 @@ describe("getOverviewStats", () => {
     await seedCompletedSession(userId, "2026-01-06");
     await seedCompletedSession(userId, "2026-01-07");
 
-    const before = await getOverviewStats(prisma, userId, "2026-01-08");
+    const before = await getOverviewStats(deps.dashboard, userId, "2026-01-08");
     expect(before.streakDays).toBe(3);
 
     await seedCompletedSession(userId, "2026-01-08");
-    const after = await getOverviewStats(prisma, userId, "2026-01-08");
+    const after = await getOverviewStats(deps.dashboard, userId, "2026-01-08");
     expect(after.streakDays).toBe(4);
   });
 
@@ -123,7 +122,7 @@ describe("getOverviewStats", () => {
     await seedCompletedSession(userId, "2026-05-03"); // prev week, out
     await startSessionForUser(prisma, userId, { sessionDate: "2026-05-06" }); // not finished
 
-    const stats = await getOverviewStats(prisma, userId, "2026-05-10");
+    const stats = await getOverviewStats(deps.dashboard, userId, "2026-05-10");
     expect(stats.sessionsThisWeek).toBe(2);
   });
 
@@ -141,7 +140,7 @@ describe("getOverviewStats", () => {
       { weightKg: 999, reps: 1, isWarmup: false }, // next week + after "now", excluded
     ]);
 
-    const stats = await getOverviewStats(prisma, userId, "2026-09-08");
+    const stats = await getOverviewStats(deps.dashboard, userId, "2026-09-08");
     expect(stats.volumeThisWeekKg).toBe(1220);
     expect(stats.sessionsThisWeek).toBe(1);
   });
@@ -192,7 +191,7 @@ describe("listTopPrs", () => {
       isWarmup: false,
     });
 
-    const top = await listTopPrs(prisma, userId, 6);
+    const top = await listTopPrs(deps.dashboard, userId, 6);
     expect(top).toEqual([
       { exerciseId: heavy.id, exerciseName: heavy.name, weightKg: 120, reps: 3 },
       { exerciseId: light.id, exerciseName: light.name, weightKg: 80, reps: 5 },

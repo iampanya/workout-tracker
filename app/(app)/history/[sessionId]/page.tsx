@@ -13,10 +13,9 @@ import {
   Trophy,
 } from "@phosphor-icons/react/ssr";
 import { getAuthUser } from "@/lib/session";
-import { prisma } from "@/lib/db";
-import { getSessionDetail, getPreviousRoutineSession, sessionDisplayName } from "@/lib/sessions/history";
 import { deps } from "@/lib/composition";
-import { getSessionPrs } from "@/lib/sessions/use-cases";
+import { sessionDisplayName } from "@/lib/sessions/model";
+import { getPreviousRoutineSession, getSessionDetail, getSessionPrs } from "@/lib/sessions/use-cases";
 import { formatPr } from "@/lib/pr";
 import { computeSessionSummary, topWorkingSet, workingSetNumbers, countSets, sessionDurationMinutes, splitDuration } from "@/lib/sessions/summary";
 import { formatSessionDate } from "@/lib/format/dates";
@@ -75,9 +74,9 @@ export default async function SessionDetailPage({
   const justFinished = query.finished === "1";
   const user = await getAuthUser();
   const [detail, prs, previous] = await Promise.all([
-    getSessionDetail(prisma, user!.id, sessionId),
+    getSessionDetail(deps.sessions, user!.id, sessionId),
     getSessionPrs(deps.sessions, user!.id, sessionId),
-    getPreviousRoutineSession(prisma, user!.id, sessionId),
+    getPreviousRoutineSession(deps.sessions, user!.id, sessionId),
   ]);
   if (!detail) {
     notFound();

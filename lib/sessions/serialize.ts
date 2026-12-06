@@ -4,8 +4,6 @@ import type { CompletedSession } from "./model";
 
 // Maps a session row to the string-dated CompletedSession (lib/sessions/model.ts) the UI
 // consumes. Adapter-side helper: it takes a Prisma row.
-export type { CompletedSession };
-
 export function toCompletedSession(s: sessions): CompletedSession {
   return {
     id: s.id,

@@ -11,7 +11,10 @@ import {
   removeExerciseFromSessionForUser,
   startSessionForUser,
 } from "@/lib/sessions/testing/db-fixtures";
-import { getInsights } from "./service";
+import { makeInsightsDeps } from "./prisma-adapter";
+import { getInsights } from "./use-cases";
+
+const deps = makeInsightsDeps(prisma);
 
 const TODAY = "2026-11-04"; // window starts 2026-09-14, 28-day volume from 2026-10-08
 
@@ -50,7 +53,7 @@ describe("getInsights", () => {
     await seed(userId, bench.id, "2026-10-27", [{ weightKg: 60, reps: 10 }, { weightKg: 60, reps: 10 }]);
     await seed(userId, bench.id, "2026-11-03", [{ weightKg: 99, reps: 1 }], false); // unfinished
 
-    const insights = await getInsights(prisma, userId, TODAY);
+    const insights = await getInsights(deps, userId, TODAY);
     expect(insights.hasEnoughData).toBe(true);
     expect(insights.consistency.weeks.reduce((n, w) => n + w.sessions, 0)).toBe(2);
     expect(insights.muscleVolume.find((v) => v.group === "Chest")?.setsPerWeek).toBe(1);
@@ -75,7 +78,7 @@ describe("getInsights", () => {
       await finishSessionForUser(prisma, userId, session.id);
     }
 
-    const insights = await getInsights(prisma, userId, TODAY);
+    const insights = await getInsights(deps, userId, TODAY);
     expect(insights.consistency.skipped).toEqual([
       { routineId: routine.id, routineName: "Pull", exerciseId: b.id, exerciseName: b.name, skipped: 2, sessions: 2 },
     ]);
@@ -88,7 +91,7 @@ describe("getInsights", () => {
     await seed(owner.userId, bench.id, "2026-10-20", [{ weightKg: 60, reps: 10 }]);
     await seed(owner.userId, bench.id, "2026-10-27", [{ weightKg: 60, reps: 10 }]);
 
-    const insights = await getInsights(prisma, other.userId, TODAY);
+    const insights = await getInsights(deps, other.userId, TODAY);
     expect(insights.hasEnoughData).toBe(false);
     expect(insights.consistency.weeks.every((w) => w.sessions === 0)).toBe(true);
     expect(insights.trends).toEqual([]);
